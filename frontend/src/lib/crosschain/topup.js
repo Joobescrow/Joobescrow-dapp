@@ -42,6 +42,23 @@ export async function topUpQuote(client, p, signal) {
   return first;
 }
 
+/**
+ * Sortie de BNB Chain : envoie `amountWei` d'USDT/USDC depuis le wallet BSC de l'utilisateur et
+ * livre le token choisi sur la chaine choisie, au meme wallet (aucun appel de contrat).
+ * p : { fromToken (USDT/USDC BSC), amountWei (montant envoye, 18 dec.), toChainId, toToken, account }
+ */
+export function bridgeOutQuote(client, p, signal) {
+  return getQuote(client, {
+    fromChain: BSC_CHAIN_ID,
+    fromToken: p.fromToken,
+    fromAddress: p.account,
+    toChain: p.toChainId,
+    toToken: p.toToken,
+    toAddress: p.account,
+    fromAmount: p.amountWei.toString(),
+  }, { signal });
+}
+
 export function runTopUp(client, step, onUpdate) {
   return executeRoute(client, convertQuoteToRoute(step), {
     updateRouteHook: onUpdate,

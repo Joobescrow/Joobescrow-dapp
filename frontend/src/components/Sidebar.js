@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useNiche } from '../context/NicheContext';
 import { useWeb3 } from '../context/Web3Context';
 import { REPUTATION } from '../config/reputation';
+import { TOPUP_ENABLED } from '../config/crossChainTopUp';
 import WalletConnect from './WalletConnect';
 import './Sidebar.css';
 
@@ -84,6 +85,14 @@ export default function Sidebar() {
             <span className="nav-badge">NEW</span>
           </Link>
 
+          {/* Bridge entree/sortie de BNB Chain : visible une fois la fonction ouverte a tous. */}
+          {TOPUP_ENABLED && (
+            <Link href="/bridge" className={`nav-link ${pathname === '/bridge' ? 'active' : ''}`}>
+              <span>Bridge</span>
+              <span className="nav-badge">NEW</span>
+            </Link>
+          )}
+
           <Link href={allEscrowsPath} className={`nav-link ${isMyEscrowsActive ? 'active' : ''}`}>
             <span>My escrows</span>
             {actionsRequired > 0 && (
@@ -134,6 +143,12 @@ export default function Sidebar() {
               <span>Pay button</span>
               <span className="nav-badge">NEW</span>
             </Link>
+            {TOPUP_ENABLED && (
+              <Link href="/bridge" className={`mobile-more-link ${pathname === '/bridge' ? 'is-active' : ''}`} onClick={() => setMoreOpen(false)}>
+                <span>Bridge</span>
+                <span className="nav-badge">NEW</span>
+              </Link>
+            )}
             <Link href={whatsNextPath} className={`mobile-more-link ${pathname === whatsNextPath ? 'is-active' : ''}`} onClick={() => setMoreOpen(false)}>
               <span>What&apos;s next</span>
               <span className="nav-badge">NEW</span>
