@@ -111,8 +111,8 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
   if (isIn && other && !other.direct && sourceBalance !== undefined && other.priceUSD > 0) {
     const native = other.address === NATIVE;
     const usd = Number(ethers.formatUnits(sourceBalance, other.decimals)) * other.priceUSD;
-    const max = Math.floor((usd * 0.97 - refuelUsd - (native ? (other.chainId === 1 ? 2 : 0.3) : 0)) * 100) / 100;
-    maxIn = max > 0 ? max.toFixed(2) : null;
+    const max = Math.floor((usd * 0.97 - refuelUsd - (native ? (other.chainId === 1 ? 0.5 : 0.1) : 0)) * 100) / 100;
+    maxIn = max > 0 ? max.toFixed(2) : '0';
   }
 
   const reset = () => { setOther(null); setAmount(''); setError(''); setDone(null); };
@@ -238,9 +238,13 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
               {otherButton}
               {other && !other.direct && sourceBalance !== undefined && (
                 <p className="form-hint tabular-nums">
-                  Balance: {fmt(ethers.formatUnits(sourceBalance, other.decimals))} {other.symbol}{' '}
-                  {maxIn !== null && (
-                    <button type="button" className="form-label-link" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer' }} onClick={() => setAmount(maxIn)} title="Fill the most you can receive with this balance">MAX</button>
+                  {maxIn !== null ? (
+                    // Clic sur le solde (ou MAX) : remplit le montant maximum recevable.
+                    <button type="button" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }} onClick={() => { setAmount(maxIn === '0' ? '' : maxIn); setError(maxIn === '0' ? 'This balance is too low to cover the bridge fees.' : ''); }} title="Fill the most you can receive with this balance">
+                      Balance: {fmt(ethers.formatUnits(sourceBalance, other.decimals))} {other.symbol} <span className="form-label-link">MAX</span>
+                    </button>
+                  ) : (
+                    <>Balance: {fmt(ethers.formatUnits(sourceBalance, other.decimals))} {other.symbol}</>
                   )}
                 </p>
               )}
