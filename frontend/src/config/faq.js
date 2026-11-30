@@ -119,7 +119,7 @@ FAQ.push(
   {
     id: 'presale-listing',
     q: 'Will JOOB be tradable after the sale?',
-    summary: 'A JOOB/USDT pool on PancakeSwap is planned right after the sale, at the planned price shown on our Tokenomics page. After that the market sets the price, which may be lower than what you paid: only contribute what you can afford to lose.',
+    summary: 'A JOOB/USDT pool on PancakeSwap is planned right after the sale, at the listing price set by the public rule on our Tokenomics page. After that the market sets the price, which may be lower than what you paid: only contribute what you can afford to lose.',
   },
   {
     id: 'presale-eligibility',

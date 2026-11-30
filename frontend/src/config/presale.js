@@ -110,9 +110,11 @@ export function readableError(err) {
   return msg.length > 160 ? `${msg.slice(0, 160)}…` : msg;
 }
 
-// Prix initial prevu de la pool PancakeSwap JOOB/USDT (LAUNCH_PLAN_JOOB.md : 50 JOOB pour 1 USDT).
-// Prix d'ouverture fixe par le Safe, pas une garantie : le marche fixe ensuite le prix.
-export const PLANNED_LISTING_PRICE = '0.02';
+// Regle publique de listing (decision du 30/11/2026) : prix d'ouverture de la pool PancakeSwap JOOB/USDT
+// selon le montant leve a la cloture. Au-dessus du prix final de la presale (0,0098) dans les deux cas.
+// Prix d'ouverture fixe par le Safe, pas une garantie : le marche fixe ensuite le prix. Prix en USDT, jamais en $.
+export const LISTING_RULE = { threshold: 25_000, priceIfReached: '0.02', priceBelow: '0.01' };
+export const LISTING_RULE_TEXT = `${LISTING_RULE.priceBelow} USDT per JOOB, or ${LISTING_RULE.priceIfReached} USDT if the presale raises ${LISTING_RULE.threshold.toLocaleString('en-US')} USDT or more`;
 
 /** Montant maximal achetable (en unites de paiement) avec le reliquat, bonus maximum inclus. */
 export function maxPurchasablePayment(config, global, price) {

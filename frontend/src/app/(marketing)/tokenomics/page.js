@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import styles from '../presale/presale.module.css';
 import { TOKENOMICS, TOKENOMICS_SEGMENTS, fmtM } from '../../../config/tokenomics';
-import { PLANNED_LISTING_PRICE } from '../../../config/presale';
+import { LISTING_RULE_TEXT } from '../../../config/presale';
 
 export const metadata = {
   title: 'JOOB Tokenomics | JoobEscrow',
@@ -10,7 +10,7 @@ export const metadata = {
 };
 
 const USE_OF_FUNDS = [
-  { name: 'PancakeSwap liquidity', pct: 40, text: `JOOB/stablecoin pool at the $${PLANNED_LISTING_PRICE} listing price, LP tokens locked 12 months or more.` },
+  { name: 'PancakeSwap liquidity', pct: 40, text: 'JOOB/stablecoin pool at the listing price below, LP tokens locked 12 months or more.' },
   { name: 'Product development', pct: 30, text: 'Escrow V5 (holder fee tiers, governance), PerShare V2 and the co-funded escrow, the "as easy as a Web2 app" layer.' },
   { name: 'Audits & security', pct: 10, text: 'Audits of Escrow V5 and PerShare V2, bug bounty, monitoring.' },
   { name: 'Growth', pct: 10, text: 'KOL campaigns, listings, partnerships.' },
@@ -138,7 +138,7 @@ export default function TokenomicsPage() {
         </div>
 
         <p className={styles.fineText}>
-          Planned listing: a JOOB/USDT pool on PancakeSwap at ${PLANNED_LISTING_PRICE} per JOOB, right after the sale. After that the market
+          Listing rule: a JOOB/USDT pool on PancakeSwap right after the sale, at {LISTING_RULE_TEXT}. Both are above the final presale price (0.0098). After that the market
           sets the price, which may be lower than what you paid.
         </p>
         <p className={styles.fineText}>
