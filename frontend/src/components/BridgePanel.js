@@ -13,6 +13,7 @@ import { TOKEN_ADDRESSES, ERC20_ABI } from '../config/contract';
 import { TOPUP_REFUEL_BELOW_BNB, TOPUP_REFUEL_USD } from '../config/crossChainTopUp';
 import { BSC_CHAIN_ID, lifiReadClient, makeLifiClient, progressOf, quoteCost } from '../lib/crosschain/lifi';
 import { useSourceBalance } from '../lib/crosschain/hooks';
+import { NATIVE } from '../lib/crosschain/sources';
 import { bridgeOutQuote, hasRefuel, runTopUp, topUpQuote } from '../lib/crosschain/topup';
 import { isUserRejection, walletErrorMessage } from '../lib/walletErrors';
 import TokenPicker, { TokenLogo } from './TokenPicker';
@@ -102,6 +103,17 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
     if (!network) throw new Error(`Unsupported network ${id}`);
     await switchNetwork(network);
   };
+
+  // MAX en entree : le montant saisi est ce qu'on recoit en USDT/USDC. On convertit le solde source
+  // au cours LI.FI, moins une marge pour les frais (3 %), le gas envoye sur BSC et, pour un token natif,
+  // le gas de la transaction de depart. Le devis affiche ensuite le cout exact.
+  let maxIn = null;
+  if (isIn && other && !other.direct && sourceBalance !== undefined && other.priceUSD > 0) {
+    const native = other.address === NATIVE;
+    const usd = Number(ethers.formatUnits(sourceBalance, other.decimals)) * other.priceUSD;
+    const max = Math.floor((usd * 0.97 - refuelUsd - (native ? (other.chainId === 1 ? 2 : 0.3) : 0)) * 100) / 100;
+    maxIn = max > 0 ? max.toFixed(2) : null;
+  }
 
   const reset = () => { setOther(null); setAmount(''); setError(''); setDone(null); };
 
@@ -225,7 +237,12 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
               <label>Your funds are</label>
               {otherButton}
               {other && !other.direct && sourceBalance !== undefined && (
-                <p className="form-hint tabular-nums">Balance: {fmt(ethers.formatUnits(sourceBalance, other.decimals))} {other.symbol}</p>
+                <p className="form-hint tabular-nums">
+                  Balance: {fmt(ethers.formatUnits(sourceBalance, other.decimals))} {other.symbol}{' '}
+                  {maxIn !== null && (
+                    <button type="button" className="form-label-link" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer' }} onClick={() => setAmount(maxIn)} title="Fill the most you can receive with this balance">MAX</button>
+                  )}
+                </p>
               )}
             </div>
           </>
