@@ -2,7 +2,7 @@ import Link from 'next/link';
 import styles from './marketing.module.css';
 import AmbientConstellation from '../../components/AmbientConstellation';
 import PresaleGlassCard from '../../components/PresaleGlassCard';
-import { BSCN_ARTICLE_URL } from '../../config/links';
+import { BSCN_ARTICLE_URL, DAPPBAY_URL } from '../../config/links';
 import HomeFaq from '../../components/HomeFaq';
 import HowToBuy from '../../components/HowToBuy';
 import PromoBanner from '../../components/PromoBanner';
@@ -24,6 +24,7 @@ const BENEFITS = [
 ];
 
 const TRUST = [
+  { label: 'Listed on BNB Chain DappBay', href: DAPPBAY_URL },
   { label: 'Audited by SpyWolf', href: AUDITS.PRESALE },
   { label: 'KYC verified', href: KYC_URL },
   { label: '3-of-5 Safe', href: `${BSCSCAN}/address/${PRESALE_ADDRESSES.SAFE}` },

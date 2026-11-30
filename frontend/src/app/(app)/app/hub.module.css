@@ -46,6 +46,17 @@
   border-radius: 999px;
   background: var(--app-surface-1, #111613);
 }
+/* Badge DappBay mis en avant : bordure citron vert, lien externe */
+.trust li.trustLink {
+  border-color: rgba(163, 230, 53, 0.55);
+  background: rgba(163, 230, 53, 0.08);
+}
+.trust li.trustLink a {
+  color: var(--app-lime, #A3E635);
+  font-weight: 600;
+  text-decoration: none;
+}
+.trust li.trustLink a:hover { text-decoration: underline; }
 
 /* Demo : bandeau horizontal, sobre */
 .demo {

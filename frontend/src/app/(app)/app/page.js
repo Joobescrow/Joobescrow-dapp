@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { FEE_RANGE_TEXT, FEE_TIERS, tierAmountLabel } from '../../../config/feeTiers';
 import { GET_PAID_PATH } from '../../../config/appEntry';
+import { DAPPBAY_URL } from '../../../config/links';
 import PaySomeoneDoor from './PaySomeoneDoor';
 import styles from './hub.module.css';
 
@@ -23,6 +24,9 @@ export default function HubPage() {
           or a dispute is settled. The client pays no fee.
         </p>
         <ul className={styles.trust}>
+          <li className={styles.trustLink}>
+            <a href={DAPPBAY_URL} target="_blank" rel="noopener noreferrer">Listed on BNB Chain DappBay ↗</a>
+          </li>
           {TRUST.map((t) => <li key={t}>{t}</li>)}
         </ul>
       </header>
