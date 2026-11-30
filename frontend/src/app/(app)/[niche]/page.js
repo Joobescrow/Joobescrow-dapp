@@ -5,6 +5,8 @@ import WalletConnect from '../../../components/WalletConnect';
 import EscrowCard from '../../../components/EscrowCard';
 import CreateEscrowModal from '../../../components/CreateEscrowModal';
 import CreatePayLinkModal from '../../../components/CreatePayLinkModal';
+import TopUpFromChainModal from '../../../components/TopUpFromChainModal';
+import { TOPUP_ENABLED, TOPUP_TEST_PARAM } from '../../../config/crossChainTopUp';
 import { parsePayParams } from '../../../config/payLink';
 import { OPEN_CREATE_PARAM } from '../../../config/appEntry';
 import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
@@ -37,6 +39,7 @@ function DashboardContent() {
   const [modalDismissed, setModalDismissed] = useState(false);
   const [errorDismissed, setErrorDismissed] = useState(false);
   const [showPayLinkModal, setShowPayLinkModal] = useState(false);
+  const [showTopUp, setShowTopUp] = useState(false);
   // Montants par jeton de la niche (USDT par defaut ; USDT + USDC pour la demo).
   const [pending, setPending] = useState({});
   const [balances, setBalances] = useState(null);
@@ -46,6 +49,8 @@ function DashboardContent() {
   const highlightedId = searchParams?.get('escrow');
   const highlightedContract = searchParams?.get('c');
   const payParam = searchParams?.get('pay');
+  // Recharge depuis une autre chaine : active, ou ouverte en test via ?topup=1.
+  const topUpVisible = TOPUP_ENABLED || searchParams?.get(TOPUP_TEST_PARAM) === '1';
 
   // Analyse reactive d'un lien de paiement entrant (?pay=...) sans declencher de re-render en boucle
   const payLinkParsed = useMemo(() => {
@@ -236,6 +241,11 @@ function DashboardContent() {
               {balances ? Object.entries(balances).map(([sym, v]) => `${Number(v).toFixed(2)} ${sym}`).join(' · ') : 'Loading...'}
             </div>
           )}
+          {account && topUpVisible && !niche.isDemo && (
+            <button type="button" className="btn-pay-link" onClick={() => setShowTopUp(true)}>
+              Funds on another chain?
+            </button>
+          )}
           {!niche.isDemo && (
             <button
               type="button"
@@ -334,6 +344,10 @@ function DashboardContent() {
           onSuccess={() => router.push(`/${niche.slug}/all`)}
           payRequest={payRequest}
         />
+      )}
+
+      {showTopUp && (
+        <TopUpFromChainModal onClose={() => setShowTopUp(false)} onDone={fetchPending} />
       )}
 
       {showPayLinkModal && (
