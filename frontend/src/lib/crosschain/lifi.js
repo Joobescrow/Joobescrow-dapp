@@ -5,6 +5,7 @@
 import { convertQuoteToRoute, createClient, executeRoute, getContractCallsQuote } from '@lifi/sdk';
 import { EthereumProvider } from '@lifi/sdk-provider-ethereum';
 import { createWalletClient, custom, encodeFunctionData, parseAbiItem } from 'viem';
+import { arbitrum, avalanche, base, bsc, mainnet, optimism, polygon } from 'viem/chains';
 import { PRESALE_ADDRESSES } from '../../config/presale';
 
 export const LIFI_INTEGRATOR = 'joobescrow';
@@ -16,17 +17,24 @@ export const QUOTE_PLACEHOLDER = '0x1111111111111111111111111111111111111111';
 const CALL_GAS_LIMIT = '500000';
 const BUY_FOR = parseAbiItem('function buyFor(address beneficiary, uint256 payment, uint256 minTokensExpected, bool useUSDT, address referrer)');
 
+// Le client wallet doit connaitre sa chaine : l'approve de LI.FI (setAllowance) n'en passe pas
+// et un client sans chaine echoue (« Cannot read properties of undefined ») sur certains wallets.
+const VIEM_CHAINS = Object.fromEntries([bsc, mainnet, arbitrum, base, polygon, optimism, avalanche].map((c) => [c.id, c]));
+
 export function makeLifiClient(eip1193, account, switchToChain) {
-  const walletClient = () => createWalletClient({ account, transport: custom(eip1193) });
+  const walletClient = async (chainId) => {
+    const id = chainId ?? Number(await eip1193.request({ method: 'eth_chainId' }));
+    return createWalletClient({ account, chain: VIEM_CHAINS[id], transport: custom(eip1193) });
+  };
   return createClient({
     integrator: LIFI_INTEGRATOR,
     apiKey: API_KEY,
     providers: [
       EthereumProvider({
-        getWalletClient: async () => walletClient(),
+        getWalletClient: () => walletClient(),
         switchChain: async (chainId) => {
           await switchToChain(chainId);
-          return walletClient();
+          return walletClient(chainId);
         },
       }),
     ],
