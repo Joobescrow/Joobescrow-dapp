@@ -241,7 +241,8 @@ function DashboardContent() {
               {balances ? Object.entries(balances).map(([sym, v]) => `${Number(v).toFixed(2)} ${sym}`).join(' · ') : 'Loading...'}
             </div>
           )}
-          {account && topUpVisible && !niche.isDemo && (
+          {/* Lien contextuel : seulement quand le wallet a peu d'USDT/USDC sur BNB Chain. */}
+          {account && topUpVisible && !niche.isDemo && balances && Object.values(balances).every((v) => Number(v) < 10) && (
             <button type="button" className="btn-pay-link" onClick={() => setShowTopUp(true)}>
               Funds on another chain?
             </button>

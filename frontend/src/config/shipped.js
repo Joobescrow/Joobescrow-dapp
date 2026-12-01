@@ -3,6 +3,7 @@
 import { BSCN_ARTICLE_URL, TELEGRAM_BOT_URL, PUBLIC_API_URL } from './links';
 
 export const SHIPPED = [
+  { date: '2026-12-01', title: 'Bridge in and out of BNB Chain', desc: 'Bring USDT or USDC to BNB Chain from Ethereum, Arbitrum, Base, Polygon, Optimism or Avalanche, or send them out to the token and network of your choice. Same wallet, nothing held by JoobEscrow, routes by LI.FI. A little BNB for gas is added when your wallet has none.', href: '/bridge', cta: 'Open the bridge' },
   { date: '2026-11-23', title: 'Sign in with email or Google', desc: 'Start an escrow without installing a wallet: sign in with your email or Google account, no seed phrase to write down. Wallets still work as before.', href: '/app', cta: 'Open the app' },
   { date: '2026-11-23', title: 'Install JoobEscrow on your phone', desc: 'Add JoobEscrow to your home screen from your browser and open the app like any other app.', href: '/app', cta: 'Open the app' },
   { date: '2026-11-23', title: 'QR codes for payment links and buttons', desc: 'Every payment link and pay button comes with a QR code to print or share, downloadable as an image.', href: '/pay-button', cta: 'Get your button' },

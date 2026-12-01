@@ -15,7 +15,14 @@ function BridgeContent() {
     <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
       <div className="modal-content is-form" style={{ maxWidth: '520px', width: '100%', position: 'relative' }}>
         {visible ? (
-          <BridgePanel initialDirection={searchParams?.get('dir') === 'out' ? 'out' : 'in'} />
+          <>
+            <BridgePanel initialDirection={searchParams?.get('dir') === 'out' ? 'out' : 'in'} />
+            <ul className="form-hint" style={{ margin: '16px 0 0', paddingLeft: '18px', lineHeight: 1.6 }}>
+              <li>Move USDT or USDC into BNB Chain from 6 networks, or out to any token.</li>
+              <li>Same wallet, nothing held by JoobEscrow, routes by LI.FI. Usually 1 to 3 minutes.</li>
+              <li>Adds a little BNB for gas when your wallet has none.</li>
+            </ul>
+          </>
         ) : (
           <>
             <h2>Bridge</h2>
