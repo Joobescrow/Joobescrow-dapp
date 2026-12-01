@@ -94,7 +94,7 @@ FAQ.push(
   {
     id: 'presale-price',
     q: 'How is the presale price set?',
-    summary: 'By the smart contract, from a public schedule: it started at $0.001 and rises by $0.0002 every 2 days. You pay the price at the moment your transaction executes.',
+    summary: 'By the smart contract, from a public schedule: it started at 0.001 USDT and rises by 0.0002 USDT every 2 days. You pay the price at the moment your transaction executes.',
   },
   {
     id: 'presale-claim',

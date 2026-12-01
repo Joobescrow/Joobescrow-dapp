@@ -4,10 +4,11 @@ import './WhatsNext.css';
 export const COMING = [
   { icon: '🌱', title: 'JOOB staking', text: 'Stake JOOB, earn JOOB. Contract already deployed and audited by SpyWolf, no guaranteed yield.', status: 'After TGE' },
   { icon: '💸', title: 'Lower fees with JOOB', text: 'Stake JOOB to pay lower fees, by tier, up to a full fee waiver at the highest tier (Escrow V5).', status: 'Planned' },
-  { icon: '🏅', title: 'Verified reputation profiles', text: 'A verified public profile for providers to show their track record (Escrow V5).', status: 'Planned' },
+  { icon: '⚡', title: 'One-click deposit from any chain', text: 'Fund an escrow from 6 other networks in a single signature. Today: bridge your funds to BNB Chain, then deposit (Escrow V5).', status: 'Planned' },
+  { icon: '🏅', title: 'Verified provider badge', text: 'Public reputation profiles are live. Next: a verified badge for providers, on top of their on-chain track record (Escrow V5).', status: 'Planned' },
   { icon: '🧩', title: 'Milestone payments', text: 'Pay a deal in stages, with partial releases and amicable settlement (Escrow V5.1).', status: 'Planned' },
   { icon: '🤝', title: 'Co-funded escrow', text: 'Several sponsors pool funds on PerShare and open one escrow, paid only on delivery.', status: 'Planned' },
-  { icon: '🌐', title: 'More networks', text: 'JoobEscrow on more networks than BNB Chain, and invoices for every deal.', status: 'Planned' },
+  { icon: '🌐', title: 'More networks', text: 'JoobEscrow contracts on more networks than BNB Chain, and invoices for every deal. Already live: a bridge in and out of BNB Chain.', status: 'Planned' },
   { icon: '🗳️', title: 'JOOB governance', text: 'JOOB holders vote on new categories, fee tiers and ecosystem grants.', status: 'Planned' },
 ];
 
