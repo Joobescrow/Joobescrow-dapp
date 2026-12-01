@@ -19,9 +19,13 @@ function BridgeContent() {
             <BridgePanel initialDirection={searchParams?.get('dir') === 'out' ? 'out' : 'in'} />
             <ul className="form-hint" style={{ margin: '16px 0 0', paddingLeft: '18px', lineHeight: 1.6 }}>
               <li>Move USDT or USDC into BNB Chain from 6 networks, or out to any token.</li>
-              <li>Same wallet, nothing held by JoobEscrow, routes by LI.FI. Usually 1 to 3 minutes.</li>
+              <li>Same wallet, nothing held by JoobEscrow. Usually 1 to 3 minutes.</li>
               <li>Adds a little BNB for gas when your wallet has none.</li>
             </ul>
+            <p className="form-hint" style={{ margin: '12px 0 0', textAlign: 'center' }}>
+              Powered by{' '}
+              <a href="https://li.fi" target="_blank" rel="noopener noreferrer" style={{ color: '#bef264', fontWeight: 600 }}>LI.FI</a>
+            </p>
           </>
         ) : (
           <>
