@@ -24,7 +24,10 @@ const VIEM_CHAINS = Object.fromEntries([bsc, mainnet, arbitrum, base, polygon, o
 export function makeLifiClient(eip1193, account, switchToChain) {
   const walletClient = async (chainId) => {
     const id = chainId ?? Number(await eip1193.request({ method: 'eth_chainId' }));
-    return createWalletClient({ account, chain: VIEM_CHAINS[id], transport: custom(eip1193) });
+    // Pas de lots EIP-5792 (wallet_sendCalls) : certains wallets annoncent le support puis perdent
+    // le lot (« no record of the call bundle »). Sans capacites, LI.FI envoie une transaction a la fois.
+    return createWalletClient({ account, chain: VIEM_CHAINS[id], transport: custom(eip1193) })
+      .extend(() => ({ getCapabilities: async () => ({}) }));
   };
   return createClient({
     integrator: LIFI_INTEGRATOR,
