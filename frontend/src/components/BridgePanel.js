@@ -111,7 +111,7 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
   if (isIn && other && !other.direct && sourceBalance !== undefined && other.priceUSD > 0) {
     const native = other.address === NATIVE;
     const usd = Number(ethers.formatUnits(sourceBalance, other.decimals)) * other.priceUSD;
-    const max = Math.floor((usd * 0.97 - refuelUsd - (native ? (other.chainId === 1 ? 0.5 : 0.1) : 0)) * 100) / 100;
+    const max = Math.floor((usd * 0.95 - refuelUsd - (native ? (other.chainId === 1 ? 0.5 : 0.1) : 0)) * 100) / 100;
     maxIn = max > 0 ? max.toFixed(2) : '0';
   }
 
@@ -128,7 +128,12 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
       }
       setBusy('Getting the best route…');
       const client = makeLifiClient(walletProvider, account, switchToChain);
-      const step = await getQuoteFor(client, params);
+      let step = await getQuoteFor(client, params);
+      // Le devis affiche promettait du BNB pour le gas : on n'execute pas un devis qui l'a perdu.
+      if (isIn && route.status === 'ok' && hasRefuel(route.step) && !hasRefuel(step)) {
+        step = await getQuoteFor(client, params);
+        if (!hasRefuel(step)) throw new Error('NO_REFUEL');
+      }
       setBusy(PROGRESS.confirm);
       const result = await runTopUp(client, step, (r) => setBusy(PROGRESS[progressOf(r)] ?? PROGRESS.confirm));
       const actions = result.steps.flatMap((s) => s.execution?.actions ?? []);
@@ -141,7 +146,8 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
       onDone?.();
     } catch (err) {
       console.error('[Bridge]', err);
-      if (!isUserRejection(err)) setError(walletErrorMessage(err));
+      if (err?.message === 'NO_REFUEL') setError('The route changed and no longer includes BNB for gas. Try again in a moment, or with a slightly lower amount.');
+      else if (!isUserRejection(err)) setError(walletErrorMessage(err));
     } finally {
       setBusy('');
     }
@@ -263,7 +269,9 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
         {cost && (
           <p className="form-hint tabular-nums">
             You send ≈ {fmt(cost.fromAmount)} {other.symbol} (≈ ${cost.usd.toFixed(2)} incl. fees).
-            {hasRefuel(route.step) && ' Includes a little BNB for gas on BNB Chain.'}
+            {hasRefuel(route.step)
+              ? ' Includes a little BNB for gas on BNB Chain.'
+              : refuelUsd > 0 && ' This route adds no BNB: you will need a little BNB on BNB Chain to create your escrow.'}
           </p>
         )}
         {out !== null && (

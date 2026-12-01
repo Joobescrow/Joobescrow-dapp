@@ -29,15 +29,21 @@ export async function topUpQuote(client, p, signal) {
   const price = Number(first.action.fromToken.priceUSD ?? 0);
   if (!(price > 0)) return first;
   const gasBase = BigInt(Math.ceil((p.refuelUsd / price) * 10 ** first.action.fromToken.decimals));
-  const fromAmount = (BigInt(first.action.fromAmount) * 1005n) / 1000n + gasBase;
-  try {
-    const second = await getQuote(client, { ...base, fromAmount: fromAmount.toString(), fromAmountForGas: gasBase.toString() }, { signal });
-    if (BigInt(second.estimate.toAmountMin) >= p.amountWei) {
-      refueled.add(second);
-      return second;
+  // Marge croissante : la part gas a aussi ses frais, et un devis a 0,5 % tombait parfois juste
+  // sous le montant voulu (le BNB etait alors abandonne sans le dire).
+  for (const margin of [1010n, 1030n]) {
+    const fromAmount = (BigInt(first.action.fromAmount) * margin) / 1000n + gasBase;
+    try {
+      const second = await getQuote(client, { ...base, fromAmount: fromAmount.toString(), fromAmountForGas: gasBase.toString() }, { signal });
+      if (BigInt(second.estimate.toAmountMin) >= p.amountWei) {
+        refueled.add(second);
+        return second;
+      }
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      // Pas d'envoi de gas possible sur ce trajet : on garde le premier devis.
+      break;
     }
-  } catch {
-    // Pas d'envoi de gas possible sur ce trajet : on garde le premier devis.
   }
   return first;
 }
