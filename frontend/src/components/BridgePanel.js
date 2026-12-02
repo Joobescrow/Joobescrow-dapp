@@ -252,15 +252,14 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
       <h2>{isIn ? `Get ${stable} on BNB Chain` : 'Bridge out of BNB Chain'}</h2>
       <div className="modal-body">
         {!lockDirection && (
-          <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }} role="tablist" aria-label="Direction">
+          <div className="bp-tabs" role="tablist" aria-label="Direction">
             {[['in', 'Into BNB Chain'], ['out', 'Out of BNB Chain']].map(([d, label]) => (
               <button
                 key={d}
                 type="button"
                 role="tab"
                 aria-selected={direction === d}
-                className={`btn ${direction === d ? 'btn-app-primary' : 'btn-app-secondary'}`}
-                style={{ flex: 1 }}
+                className={`bp-tab ${direction === d ? 'bp-tab-active' : ''}`}
                 onClick={() => { if (!busy && d !== direction) { setDirection(d); reset(); } }}
               >
                 {label}
@@ -271,15 +270,15 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
 
         <p className="form-hint" style={{ marginTop: 0, marginBottom: '16px' }}>
           {isIn
-            ? `Receive ${stable} on your own wallet on BNB Chain from BNB, or from Ethereum, Arbitrum, Base, Polygon, Optimism or Avalanche. Then create your escrow as usual.`
+            ? (byCard ? `Pay by card, then get ${stable} on your own wallet on BNB Chain, with a little BNB for gas.` : `Receive ${stable} on your own wallet on BNB Chain from BNB, Ethereum, Arbitrum, Base, Polygon, Optimism or Avalanche.`)
             : `Send ${stable} from your wallet on BNB Chain and receive the token of your choice on another network, on the same wallet.`}
         </p>
 
         {isIn && CARD_ONRAMP_ENABLED && (
-          <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }} role="tablist" aria-label="Payment method">
+          <div className="bp-tabs bp-tabs-sub" role="tablist" aria-label="Payment method">
             {[['crypto', 'With Crypto'], ['card', 'With Card']].map(([m, label]) => (
               <button key={m} type="button" role="tab" aria-selected={method === m}
-                className={`btn ${method === m ? 'btn-app-primary' : 'btn-app-secondary'}`} style={{ flex: 1 }}
+                className={`bp-tab ${method === m ? 'bp-tab-active' : ''}`}
                 onClick={() => { if (!busy) { setMethod(m); setError(''); } }}>
                 {label}
               </button>

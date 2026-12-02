@@ -457,3 +457,11 @@
 .pay-qr-info .form-hint { margin: 0; }
 @media (max-width: 480px) { .pay-qr-card { flex-direction: column; align-items: center; text-align: center; } .pay-qr-info { align-items: center; } }
 
+
+/* Bridge : onglets compacts (direction, puis crypto / carte) */
+.bp-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; margin-bottom: 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(163, 230, 53, 0.15); }
+.bp-tabs-sub { padding: 4px; border-radius: 12px; }
+.bp-tab { min-height: 40px; border: 0; border-radius: 10px; background: transparent; color: #94a3b8; font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+.bp-tabs-sub .bp-tab { min-height: 34px; font-size: 0.84rem; }
+.bp-tab:hover { color: #ecfccb; }
+.bp-tab-active { background: rgba(34, 197, 94, 0.16); color: #bef264; box-shadow: inset 0 0 0 1px rgba(163, 230, 53, 0.45); }
