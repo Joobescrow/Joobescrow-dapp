@@ -42,6 +42,7 @@ function DashboardContent() {
   const [errorDismissed, setErrorDismissed] = useState(false);
   const [showPayLinkModal, setShowPayLinkModal] = useState(false);
   const [showTopUp, setShowTopUp] = useState(false);
+  const [topUpPrefill, setTopUpPrefill] = useState(null); // { amount, sym }
   const [lastWithdrawn, setLastWithdrawn] = useState(null); // { amount, sym }
   const [showBridgeOut, setShowBridgeOut] = useState(false);
   // Montants par jeton de la niche (USDT par defaut ; USDT + USDC pour la demo).
@@ -386,15 +387,27 @@ function DashboardContent() {
           onClose={() => {
             setUserOpenedModal(false);
             setModalDismissed(true);
+            setTopUpPrefill(null);
           }}
           onSuccess={() => router.push(`/${niche.slug}/all`)}
           onBalanceUpdated={fetchPending}
+          prefilledAmount={topUpPrefill?.amount || ''}
+          prefilledToken={topUpPrefill?.sym || ''}
           payRequest={payRequest}
         />
       )}
 
       {showTopUp && (
-        <TopUpFromChainModal onClose={() => setShowTopUp(false)} onDone={fetchPending} />
+        <TopUpFromChainModal
+          onClose={() => setShowTopUp(false)}
+          onDone={fetchPending}
+          onPayNow={({ amount, sym }) => {
+            setShowTopUp(false);
+            setTopUpPrefill({ amount: amount || '', sym: sym || 'USDT' });
+            setUserOpenedModal(true);
+            setModalDismissed(false);
+          }}
+        />
       )}
 
       {showBridgeOut && lastWithdrawn && (
