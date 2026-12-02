@@ -953,7 +953,7 @@ export default function PresaleClient() {
             {byCard && cardError && <div className={`${styles.feedback} ${styles.feedbackErr}`}>{cardError}</div>}
             {byCard && (
               <p className={styles.cardNote}>
-                Pay by card with Transak: BNB is sent straight to your wallet{account ? ` (${shortAddr(account)})` : ''}. Then buy JOOB with it in one signature, gas included. Card fees are lower on larger amounts. Identity check may be required.
+                Powered by Transak · Card fees apply, lower on larger amounts.
               </p>
             )}
             {!byCard && cardOpened && crossChain && source?.chainId === 56 && (
