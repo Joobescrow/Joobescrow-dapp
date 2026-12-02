@@ -13,7 +13,8 @@ import { TOKEN_ADDRESSES, ERC20_ABI } from '../config/contract';
 import { TOPUP_REFUEL_BELOW_BNB, TOPUP_REFUEL_USD } from '../config/crossChainTopUp';
 import { BSC_CHAIN_ID, lifiReadClient, makeLifiClient, progressOf, quoteCost } from '../lib/crosschain/lifi';
 import { useSourceBalance } from '../lib/crosschain/hooks';
-import { NATIVE } from '../lib/crosschain/sources';
+import { NATIVE, useCatalog } from '../lib/crosschain/sources';
+import CardOnramp from './CardOnramp';
 import { bridgeOutQuote, hasRefuel, runTopUp, topUpQuote } from '../lib/crosschain/topup';
 import { isUserRejection, walletErrorMessage } from '../lib/walletErrors';
 import TokenPicker, { TokenLogo } from './TokenPicker';
@@ -66,7 +67,12 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
       .then((b) => { if (alive) setStableBal(b); }).catch(() => {});
     return () => { alive = false; };
   }, [account, readProvider, provider, stable, tick]);
-  const refuelUsd = bnb === null || bnb < ethers.parseEther(TOPUP_REFUEL_BELOW_BNB) ? TOPUP_REFUEL_USD : 0;
+  // BNB sur BNB Chain comme source (achat par carte, puis conversion) : meme chaine, le BNB restant
+  // paie le gas de l'escrow, donc aucun gas a livrer.
+  const bscNativeSource = isIn && other && other.chainId === BSC_CHAIN_ID && other.address.toLowerCase() === NATIVE;
+  const refuelUsd = bscNativeSource ? 0 : bnb === null || bnb < ethers.parseEther(TOPUP_REFUEL_BELOW_BNB) ? TOPUP_REFUEL_USD : 0;
+  const catalog = useCatalog();
+  const bnbRow = catalog?.rows.find((r) => r.chainId === BSC_CHAIN_ID && r.address.toLowerCase() === NATIVE);
 
   const amountWei = toWei(amount);
   // Sortie vers le meme token sur BSC : rien a faire.
@@ -111,7 +117,7 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
   if (isIn && other && !other.direct && sourceBalance !== undefined && other.priceUSD > 0) {
     const native = other.address === NATIVE;
     const usd = Number(ethers.formatUnits(sourceBalance, other.decimals)) * other.priceUSD;
-    const max = Math.floor((usd * 0.95 - refuelUsd - (native ? (other.chainId === 1 ? 0.5 : 0.1) : 0)) * 100) / 100;
+    const max = Math.floor((usd * 0.95 - refuelUsd - (native ? (other.chainId === 1 ? 0.5 : other.chainId === BSC_CHAIN_ID ? 0.5 : 0.1) : 0)) * 100) / 100;
     maxIn = max > 0 ? max.toFixed(2) : '0';
   }
 
@@ -210,7 +216,7 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
 
   return (
     <>
-      <h2>{isIn ? 'Funds on another chain?' : 'Bridge out of BNB Chain'}</h2>
+      <h2>{isIn ? `Get ${stable} on BNB Chain` : 'Bridge out of BNB Chain'}</h2>
       <div className="modal-body">
         {!lockDirection && (
           <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }} role="tablist" aria-label="Direction">
@@ -232,12 +238,20 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
 
         <p className="form-hint" style={{ marginTop: 0, marginBottom: '16px' }}>
           {isIn
-            ? `Receive ${stable} on your own wallet on BNB Chain from Ethereum, Arbitrum, Base, Polygon, Optimism or Avalanche. Then create your escrow as usual.`
+            ? `Receive ${stable} on your own wallet on BNB Chain from BNB, or from Ethereum, Arbitrum, Base, Polygon, Optimism or Avalanche. Then create your escrow as usual.`
             : `Send ${stable} from your wallet on BNB Chain and receive the token of your choice on another network, on the same wallet.`}
         </p>
 
         {isIn ? (
           <>
+            <CardOnramp
+              account={account}
+              bnbRow={bnbRow}
+              onPayWithBnb={(row) => { setOther(row); setError(''); setDone(null); }}
+              className="form-group"
+              hint={`BNB is sent straight to your wallet. Then convert it to ${stable} below: a little BNB stays for gas. Minimum $10. Card fees are lower on larger amounts.`}
+              doneText={`Payment page opened. Once your BNB arrives, BNB on BNB Chain is already selected below: enter the ${stable} amount and convert.`}
+            />
             {stableInput('You receive on BNB Chain')}
             <div className="form-group">
               <label>Your funds are</label>

@@ -22,7 +22,7 @@ export async function prepareCardOnramp({ receiver, usd, bnbPriceUsd }) {
   return json.data;
 }
 
-export default function CardOnramp({ account, bnbRow, onPayWithBnb, className, inputRowClass, inputClass }) {
+export default function CardOnramp({ account, bnbRow, onPayWithBnb, className, inputRowClass, inputClass, hint, doneText }) {
   const [usd, setUsd] = useState(String(CARD_ONRAMP_DEFAULT_USD));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -54,14 +54,14 @@ export default function CardOnramp({ account, bnbRow, onPayWithBnb, className, i
     <details className={className}>
       <summary>No crypto? Buy BNB with a card</summary>
       <p style={{ fontSize: '0.8rem', color: '#94a3b8', margin: '8px 0' }}>
-        BNB is sent straight to your connected wallet ({account.slice(0, 6)}…{account.slice(-4)}).
-        Then pay with BNB here: one signature, gas included. Minimum ${CARD_ONRAMP_MIN_USD}. Card fees are lower on larger amounts.
+        {hint ?? <>BNB is sent straight to your connected wallet ({account.slice(0, 6)}…{account.slice(-4)}).
+        Then pay with BNB here: one signature, gas included. Minimum ${CARD_ONRAMP_MIN_USD}. Card fees are lower on larger amounts.</>}
       </p>
-      <div className={inputRowClass}>
+      <div className={inputRowClass} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <input
           type="number" inputMode="decimal" min={CARD_ONRAMP_MIN_USD} step="any"
           value={usd} onChange={(e) => { setUsd(e.target.value); setError(null); }}
-          aria-label="Amount to buy in USD" className={inputClass}
+          aria-label="Amount to buy in USD" className={inputClass} style={{ flex: 1, minWidth: 0 }}
         />
         <button type="button" onClick={go} disabled={tooLow || busy} className="btn btn-outline" style={{ padding: '6px 12px', fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
           {busy ? 'Opening…' : `Buy $${Number.isFinite(value) ? value : 0} of BNB`}
@@ -71,7 +71,7 @@ export default function CardOnramp({ account, bnbRow, onPayWithBnb, className, i
       {error && <div style={{ color: '#f87171', fontSize: '0.76rem', marginTop: 4 }}>{error}</div>}
       {opened && (
         <div style={{ color: '#A3E635', fontSize: '0.78rem', marginTop: 6 }}>
-          Payment page opened. Once your BNB arrives, BNB is already selected above: enter your amount and buy.
+          {doneText ?? 'Payment page opened. Once your BNB arrives, BNB is already selected above: enter your amount and buy.'}
         </div>
       )}
       <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: 6 }}>Card payment by Transak, via thirdweb. Identity check may be required.</div>
