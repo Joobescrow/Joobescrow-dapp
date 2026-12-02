@@ -1,9 +1,9 @@
 // Bot Telegram JoobEscrow : lecture seule. Ne touche jamais aux fonds, ne demande jamais de wallet ni de signature.
 // Webhook : POST /telegram (en-tete secret verifie). Alertes /track : cron chaque minute (index.js).
 import { ethers } from 'ethers';
-import { SITE, PAID_CONTRACTS, OFFICIAL, ALERTS } from './config.js';
+import { SITE, PAID_CONTRACTS, OFFICIAL, ALERTS, WITHDRAW_REMINDER, DECIMALS } from './config.js';
 import { fees, paylink, deal, reputation } from './api.js';
-import { readAllEscrows, dealUrl } from './chain.js';
+import { readAllEscrows, readWithdrawable, dealUrl } from './chain.js';
 
 const MAX_TRACKED = 5; // wallets suivis par conversation
 const SAFE_LINE = `Official site: joobescrow.com only. We never ask you to connect a wallet in Telegram.`;
@@ -184,11 +184,22 @@ export async function handleUpdate(env, update) {
 }
 
 // --- Alertes : compare l'etat des escrows des wallets suivis avec le dernier etat connu
+const fmtWithdrawable = (totalsBySym) => Object.entries(totalsBySym)
+  .filter(([, wei]) => wei > 0n)
+  .map(([sym, wei]) => `${Number(ethers.formatUnits(wei, DECIMALS)).toLocaleString('en-US', { maximumFractionDigits: 4 })} ${sym}`)
+  .join(', ');
+
 const EVENTS = {
   new: (e) => `New escrow #${e.id}: ${e.amount} ${e.token} locked.`,
   accepted: (e) => `Escrow #${e.id} accepted by the provider. Work can start.`,
   // Montant net : e.amount est le montant bloque, frais compris.
-  completed: (e) => `Escrow #${e.id} released: ${(Number(e.amount) * (1 - Number(e.feePercent) / 100)).toFixed(2)} ${e.token} credited to the provider (${e.amount} minus the ${e.feePercent}% fee). Provider: open the deal link below and click "Withdraw in the app".`,
+  completed: (e, role) => {
+    const net = (Number(e.amount) * (1 - Number(e.feePercent) / 100)).toFixed(2);
+    if (role === 'provider') {
+      return `Escrow #${e.id} released, withdraw your ${e.token}: ${net} ${e.token} is ready (${e.amount} minus the ${e.feePercent}% fee). Open the deal link below and click "Withdraw".`;
+    }
+    return `Escrow #${e.id} released: ${net} ${e.token} credited to the provider (${e.amount} minus the ${e.feePercent}% fee).`;
+  },
   disputed: (e) => `A dispute was opened on escrow #${e.id}. Share your evidence in the encrypted chat on joobescrow.com.`,
   resolved: (e) => `The dispute on escrow #${e.id} was settled. Open the deal link below to see the amount waiting for you and withdraw it.`,
   cancelled: (e) => `Escrow #${e.id} was cancelled before acceptance. Client: open the deal link below and click "Withdraw in the app" to get the refund.`,
@@ -212,6 +223,7 @@ export async function runAlerts(env) {
     const demoKnown = Boolean(snap && snap[DEMO_SNAP_FLAG]);
     const next = ALERTS.includeDemo ? { [DEMO_SNAP_FLAG]: '1' } : {};
     const msgs = [];
+    let providerReleased = false;
     for (const e of mine) {
       const key = `${e.contract}-${e.id}`;
       const late = e.statusCode === 1 && e.accepted && e.deadline > 0 && now > e.deadline;
@@ -231,13 +243,41 @@ export async function runAlerts(env) {
       else if (late && !prev.includes('l')) ev = 'deadline';
       else if (e.accepted && !prev.includes('a')) ev = 'accepted';
       if (ev) {
+        if (role === 'provider' && (ev === 'completed' || ev === 'resolved')) {
+          providerReleased = true;
+        }
         msgs.push(e.isDemo
-          ? `${ALERTS.demoTag} ${EVENTS[ev](e)} (you are the ${role} of ${short(addr)})\n${dealUrl(e)}`
-          : `${EVENTS[ev](e)} (you are the ${role} of ${short(addr)})\n${SITE}/deal/pro/${e.id}?c=${e.contract}`);
+          ? `${ALERTS.demoTag} ${EVENTS[ev](e, role)} (you are the ${role} of ${short(addr)})\n${dealUrl(e)}`
+          : `${EVENTS[ev](e, role)} (you are the ${role} of ${short(addr)})\n${SITE}/deal/pro/${e.id}?c=${e.contract}`);
       }
     }
     const changed = !snap || Object.keys(next).length !== Object.keys(snap).length || Object.entries(next).some(([k, v]) => snap[k] !== v);
     if (changed) await putJson(env, `snap:${addr}`, next);
+
+    // Relance unique apres WITHDRAW_REMINDER.delaySeconds si le prestataire n'a toujours pas retire.
+    if (WITHDRAW_REMINDER.enabled) {
+      const remKey = `wrem:${addr}`;
+      if (providerReleased) {
+        await putJson(env, remKey, { dueAt: now + WITHDRAW_REMINDER.delaySeconds, sent: false });
+      } else {
+        const rem = await getJson(env, remKey, null);
+        if (rem && !rem.sent && now >= rem.dueAt) {
+          try {
+            const w = await readWithdrawable(env, addr, { includeDemo: ALERTS.includeDemo });
+            if (w.hasAny) {
+              const summary = fmtWithdrawable(w.totalsBySym);
+              msgs.push(`Reminder: ${short(addr)} still has ${summary} ready to withdraw. Open ${SITE}/app and click "Withdraw" to receive your funds.`);
+              await putJson(env, remKey, { ...rem, sent: true });
+            } else {
+              await env.TRACK.delete(remKey);
+            }
+          } catch (err) {
+            console.error(`withdraw reminder check failed for ${addr}:`, err);
+          }
+        }
+      }
+    }
+
     if (!msgs.length) continue;
     const watchers = await getJson(env, `watchers:${addr}`, []);
     for (const chatId of watchers) {

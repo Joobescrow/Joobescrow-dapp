@@ -19,6 +19,7 @@ import { ethers } from 'ethers';
 import { TOKEN_ADDRESSES, ERC20_ABI, ESCROW_ABI } from '../../../config/contract';
 import { isUserRejection, walletErrorMessage } from '../../../lib/walletErrors';
 import { resolveEscrowContract, contractsForNiche, symbolForToken, escrowKey } from '../../../lib/escrowContract';
+import { invalidateWithdrawableCache, WITHDRAWABLE_UPDATED_EVENT } from '../../../lib/withdrawable';
 import { FEE_RANGE_TEXT } from '../../../config/feeTiers';
 import './page.css';
 
@@ -158,6 +159,16 @@ function DashboardContent() {
     }
   }, [fetchPending, fetchInvited, readProvider, provider, highlightedId]);
 
+  useEffect(() => {
+    if (!account) return undefined;
+    const onUpdated = (e) => {
+      const target = e?.detail?.address;
+      if (!target || target.toLowerCase() === account.toLowerCase()) fetchPending();
+    };
+    window.addEventListener(WITHDRAWABLE_UPDATED_EVENT, onUpdated);
+    return () => window.removeEventListener(WITHDRAWABLE_UPDATED_EVENT, onUpdated);
+  }, [account, fetchPending]);
+
   const handleClaim = async ({ contract: addr, sym }) => {
     if (!signer) return;
     try {
@@ -167,6 +178,7 @@ function DashboardContent() {
       showToast('success', 'Withdrawal transaction sent!');
       await tx.wait();
       showToast('success', 'Withdrawal successful!');
+      invalidateWithdrawableCache(account);
       fetchPending();
     } catch (err) {
       console.error(err);

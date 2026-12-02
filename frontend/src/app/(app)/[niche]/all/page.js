@@ -11,6 +11,7 @@ import { PAID_CONTRACTS } from '../../../../config/feeTiers';
 import { ESCROW_ABI, TOKEN_ADDRESSES } from '../../../../config/contract';
 import { loadMyEscrows } from '../../../../lib/myEscrows';
 import { readEscrowReference, cacheKey } from '../../../../lib/escrowReference';
+import { invalidateWithdrawableCache, WITHDRAWABLE_UPDATED_EVENT } from '../../../../lib/withdrawable';
 import { isUserRejection, walletErrorMessage } from '../../../../lib/walletErrors';
 import EscrowCard from '../../../../components/EscrowCard';
 import WalletConnect from '../../../../components/WalletConnect';
@@ -109,6 +110,16 @@ export default function MyEscrowsPage() {
     return () => clearTimeout(t);
   }, [load]);
 
+  useEffect(() => {
+    if (!account) return undefined;
+    const onUpdated = (e) => {
+      const target = e?.detail?.address;
+      if (!target || target.toLowerCase() === account.toLowerCase()) load();
+    };
+    window.addEventListener(WITHDRAWABLE_UPDATED_EVENT, onUpdated);
+    return () => window.removeEventListener(WITHDRAWABLE_UPDATED_EVENT, onUpdated);
+  }, [account, load]);
+
   // Si l'utilisateur saisit une recherche texte (hors #ID et 0x...), resout en arriere-plan (apres 300 ms)
   // les references des escrows du wallet non encore montees dans l'onglet courant (partage le cache cacheKey).
   useEffect(() => {
@@ -145,6 +156,7 @@ export default function MyEscrowsPage() {
       showToast('success', 'Withdrawal transaction sent!');
       await tx.wait();
       showToast('success', 'Withdrawal successful!');
+      invalidateWithdrawableCache(account);
       load();
     } catch (err) {
       console.error(err);

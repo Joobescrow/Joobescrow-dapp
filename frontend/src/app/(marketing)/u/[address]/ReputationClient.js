@@ -7,6 +7,8 @@ import { useRouter } from 'next/navigation';
 import { ethers } from 'ethers';
 import { useWeb3 } from '../../../../context/Web3Context';
 import { readAllEscrows, summarize, fmtVolume } from '../../../../lib/reputation';
+import { readWithdrawable, formatWithdrawableSummary } from '../../../../lib/withdrawable';
+import { PROFILE_WITHDRAWABLE_ENABLED } from '../../../../config/withdrawable';
 import { dealPath } from '../../../../lib/escrowContract';
 import { REPUTATION } from '../../../../config/reputation';
 import styles from './reputation.module.css';
@@ -37,6 +39,7 @@ export default function ReputationClient({ address }) {
   const valid = typeof address === 'string' && ethers.isAddress(address);
   const addr = valid ? ethers.getAddress(address) : null;
   const [data, setData] = useState(null);
+  const [withdrawableData, setWithdrawableData] = useState(null);
   const [error, setError] = useState(null);
   const [lookup, setLookup] = useState('');
   const [copied, setCopied] = useState(false);
@@ -45,10 +48,15 @@ export default function ReputationClient({ address }) {
     if (!addr || !readProvider) return;
     let cancelled = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setData(null); setError(null);
+    setData(null); setWithdrawableData(null); setError(null);
     readAllEscrows(readProvider)
       .then((all) => { if (!cancelled) setData(summarize(all, addr)); })
       .catch((e) => { console.error('[Reputation]', e); if (!cancelled) setError('We could not read the contracts right now. Please try again in a minute.'); });
+    if (PROFILE_WITHDRAWABLE_ENABLED) {
+      readWithdrawable(readProvider, addr)
+        .then((w) => { if (!cancelled) setWithdrawableData(w); })
+        .catch((e) => console.error('[Reputation withdrawable]', e));
+    }
     return () => { cancelled = true; };
   }, [addr, readProvider]);
 
@@ -82,6 +90,12 @@ export default function ReputationClient({ address }) {
             <a href={`https://bscscan.com/address/${addr}`} target="_blank" rel="noopener noreferrer">View wallet on BscScan ↗</a>
             <button type="button" onClick={copy}>{copied ? 'Link copied' : 'Copy profile link'}</button>
           </div>
+
+          {PROFILE_WITHDRAWABLE_ENABLED && withdrawableData?.hasAny && (
+            <p className={styles.withdrawable}>
+              Funds waiting to be withdrawn: <strong className="tabular-nums">{formatWithdrawableSummary(withdrawableData.totalsBySym)}</strong>
+            </p>
+          )}
 
           {error && <p className={styles.error}>{error}</p>}
           {!data && !error && <p className={styles.muted}>Reading the contracts…</p>}
