@@ -343,6 +343,7 @@ function DashboardContent() {
             setModalDismissed(true);
           }}
           onSuccess={() => router.push(`/${niche.slug}/all`)}
+          onBalanceUpdated={fetchPending}
           payRequest={payRequest}
         />
       )}
