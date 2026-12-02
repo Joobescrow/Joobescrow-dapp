@@ -1,12 +1,11 @@
 'use client';
 
 // Achat par carte via thirdweb Bridge, livre au wallet connecte (presale et escrow) :
-// - USDT BEP20 par Transak (Transak via thirdweb ne livre que de l'USDT) ;
-// - BNB natif pour le gas par Coinbase (compte Coinbase requis hors Etats-Unis).
-import { THIRDWEB_CLIENT_ID, CARD_ONRAMP_PROVIDER, GAS_ONRAMP_PROVIDER } from '../config/cardOnramp';
+// USDT BEP20 par Transak (Transak via thirdweb ne livre que de l'USDT). Pas de Coinbase :
+// compte Coinbase obligatoire hors Etats-Unis, refuse par l'utilisateur le 02/12/2026.
+import { THIRDWEB_CLIENT_ID, CARD_ONRAMP_PROVIDER } from '../config/cardOnramp';
 
 const USDT_BSC = '0x55d398326f99059fF775485246999027B3197955';
-const NATIVE_BNB = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE';
 
 // Transak refuse le lien (Access Denied, T-INF-110) quand le navigateur envoie joobescrow.com
 // comme provenance. La fenetre ouverte au clic (pas de blocage pop-up) recoit une page minimale
@@ -39,23 +38,4 @@ async function prepare(body) {
 export function prepareCardOnramp({ receiver, usd }) {
   const wei = BigInt(Math.floor(usd * 100)) * 10n ** 16n;
   return prepare({ onramp: CARD_ONRAMP_PROVIDER, chainId: 56, tokenAddress: USDT_BSC, receiver, amount: wei.toString() });
-}
-
-// BNB natif pour le gas, livre directement (aucune etape a signer).
-export function prepareGasOnramp({ receiver, usd, bnbPriceUsd }) {
-  const wei = BigInt(Math.floor((usd / bnbPriceUsd) * 1e9)) * 10n ** 9n;
-  return prepare({ onramp: GAS_ONRAMP_PROVIDER, chainId: 56, tokenAddress: NATIVE_BNB, receiver, amount: wei.toString() });
-}
-
-// Ouvre l'achat de BNB pour le gas dans un nouvel onglet ; renvoie false en cas d'echec.
-export async function openGasOnramp({ receiver, usd, bnbPriceUsd }) {
-  const win = window.open('about:blank', '_blank');
-  try {
-    const data = await prepareGasOnramp({ receiver, usd, bnbPriceUsd });
-    openOnrampLink(win, data.link);
-    return true;
-  } catch {
-    win?.close();
-    return false;
-  }
 }

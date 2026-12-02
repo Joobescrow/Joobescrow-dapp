@@ -7,7 +7,3 @@ export const CARD_ONRAMP_PROVIDER = 'transak';
 // Minimum en USD (decide le 02/12/2026) : sous 10 $, les frais fixes de la carte pesent trop.
 export const CARD_ONRAMP_MIN_USD = 10;
 export const CARD_ONRAMP_DEFAULT_USD = 50;
-// BNB pour le gas (Coinbase via thirdweb, livre des BNB natifs sur BNB Chain ; compte Coinbase requis
-// hors Etats-Unis). Transak ne livre que de l'USDT. Montant en USD, modifiable ici.
-export const GAS_ONRAMP_PROVIDER = 'coinbase';
-export const GAS_ONRAMP_USD = 5;
