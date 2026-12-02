@@ -38,14 +38,25 @@ function toWei(amount) {
 
 const fmt = (n, digits = 4) => Number(n).toLocaleString('en-US', { maximumFractionDigits: digits });
 
-export default function BridgePanel({ initialDirection = 'in', lockDirection = false, onClose, onDone }) {
+export default function BridgePanel({
+  initialDirection = 'in',
+  lockDirection = false,
+  initialMethod = 'crypto',
+  initialStable = 'USDT',
+  initialAmount = '',
+  initialCardUsd = '',
+  closeLabel = 'Close',
+  doneAction = null,
+  onClose,
+  onDone,
+}) {
   const { account, readProvider, provider } = useWeb3();
   const { open } = useAppKit();
   const { walletProvider } = useAppKitProvider('eip155');
   const { chainId, switchNetwork } = useAppKitNetwork();
   const [direction, setDirection] = useState(initialDirection);
-  const [stable, setStable] = useState('USDT');
-  const [amount, setAmount] = useState('');
+  const [stable, setStable] = useState(initialStable === 'USDC' ? 'USDC' : 'USDT');
+  const [amount, setAmount] = useState(initialAmount ? String(initialAmount) : '');
   // in : token de depart ; out : token d'arrivee.
   const [other, setOther] = useState(null);
   const [picking, setPicking] = useState(false);
@@ -56,9 +67,9 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
   const [error, setError] = useState('');
   const [done, setDone] = useState(null);
   const [tick, setTick] = useState(0);
-  // Entree : crypto (token d'une chaine) ou carte (BNB achete chez Transak, puis converti ici).
-  const [method, setMethod] = useState('crypto');
-  const [cardUsdText, setCardUsdText] = useState('');
+  // Entree : crypto (token d'une chaine) ou carte (ETH sur Base achete chez Transak, puis converti ici).
+  const [method, setMethod] = useState(initialDirection === 'in' && initialMethod === 'card' && CARD_ONRAMP_ENABLED ? 'card' : 'crypto');
+  const [cardUsdText, setCardUsdText] = useState(initialCardUsd ? String(initialCardUsd) : '');
   const [cardOpened, setCardOpened] = useState(false);
   const isIn = direction === 'in';
 
@@ -140,7 +151,7 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
       openOnrampLink(win, data.link);
       setCardOpened(true);
       setOther(cardRow);
-      setAmount('');
+      setAmount(initialAmount ? String(initialAmount) : '');
       setMethod('crypto');
     } catch {
       win?.close();
@@ -169,14 +180,25 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
       }
       setBusy(PROGRESS.confirm);
       const result = await runTopUp(client, step, (r) => setBusy(PROGRESS[progressOf(r)] ?? PROGRESS.confirm));
+      const completedAmount = amount;
+      const completedStable = stable;
       const actions = result.steps.flatMap((s) => s.execution?.actions ?? []);
       const recv = actions.find((a) => a.type === 'RECEIVING_CHAIN' && a.txHash) ?? [...actions].reverse().find((a) => a.txHash);
-      setDone({ link: recv?.txLink, gas: isIn && hasRefuel(step), dest: isIn ? 'BNB Chain' : other.chainName, sym: isIn ? stable : other.symbol });
+      const donePayload = {
+        direction,
+        amount: completedAmount,
+        sym: completedStable,
+        outSym: other.symbol,
+        outChain: other.chainName,
+        link: recv?.txLink,
+        gas: isIn && hasRefuel(step),
+      };
+      setDone({ link: recv?.txLink, gas: donePayload.gas, dest: isIn ? 'BNB Chain' : other.chainName, sym: isIn ? completedStable : other.symbol, amount: completedAmount, stable: completedStable });
       setAmount('');
       setTick((n) => n + 1);
       // Entree : retour sur BSC pour le depot de l'escrow qui suit.
       if (isIn) { try { await switchToChain(BSC_CHAIN_ID); } catch { /* le wallet garde la main */ } }
-      onDone?.();
+      onDone?.(donePayload);
     } catch (err) {
       console.error('[Bridge]', err);
       if (err?.message === 'NO_REFUEL') setError('The route changed and no longer includes BNB for gas. Try again in a moment, or with a slightly lower amount.');
@@ -300,7 +322,9 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
           <>
             {cardOpened && other?.chainId === cardRow?.chainId && (
               <p className="form-hint" style={{ color: '#a3e635' }}>
-                Card payment opened. Your ETH on Base arrives in a few minutes: then click MAX and get {stable}, with a little BNB for gas included.
+                {initialAmount
+                  ? `Card payment opened. Your ETH on Base arrives in a few minutes: ${initialAmount} ${stable} is prefilled below (or click MAX), with a little BNB for gas included.`
+                  : `Card payment opened. Your ETH on Base arrives in a few minutes: then click MAX and get ${stable}, with a little BNB for gas included.`}
               </p>
             )}
             {stableInput('You receive on BNB Chain')}
@@ -351,15 +375,25 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
         {done && (
           <p className="form-hint" style={{ color: '#a3e635' }}>
             {done.sym} received on {done.dest}{done.gas ? ', with a little BNB for gas' : ''}.
-            {isIn && ' You can now create your escrow with "Pay someone".'}
+            {isIn && !doneAction && ' You can now create your escrow with "Pay someone".'}
             {done.link && <> <a href={done.link} target="_blank" rel="noopener noreferrer">View transaction ↗</a></>}
           </p>
         )}
       </div>
 
       <div className="modal-actions">
-        {onClose && <button type="button" className="btn btn-app-secondary" onClick={onClose} disabled={Boolean(busy)}>Close</button>}
-        <button type="button" className="btn btn-app-primary" onClick={onClick} disabled={disabled}>{cta}</button>
+        {onClose && <button type="button" className="btn btn-app-secondary" onClick={onClose} disabled={Boolean(busy)}>{closeLabel}</button>}
+        {done && doneAction ? (
+          <button
+            type="button"
+            className="btn btn-app-primary"
+            onClick={() => doneAction.onClick({ amount: done.amount, sym: done.stable })}
+          >
+            {doneAction.label}
+          </button>
+        ) : (
+          <button type="button" className="btn btn-app-primary" onClick={onClick} disabled={disabled}>{cta}</button>
+        )}
       </div>
       {picking && <TokenPicker onClose={() => setPicking(false)} onPick={(s) => { setOther(s); setPicking(false); setError(''); setDone(null); }} />}
     </>

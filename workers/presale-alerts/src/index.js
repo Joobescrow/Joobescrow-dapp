@@ -13,9 +13,11 @@ import { runTopBuyers, liveRanks, rankLine } from './topBuyers.js';
 // curseur pas encore propage et republier un achat deja annonce.
 //
 // Secrets (wrangler secret put) : TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
-//                                 FALLBACK_RPC_URL (optionnel, ex. Alchemy).
+//                                 OWNER_TELEGRAM_CHAT_ID (chat prive proprietaire),
+//                                 FALLBACK_RPC_URL (optionnel, ex. Alchemy / NodeReal).
 // Variables (wrangler.toml)     : PRESALE_ADDRESS, RPC_URLS (appels simples),
 //                                 LOGS_RPC_URLS (eth_getLogs), FALLBACK_ORIGIN, DRY_RUN,
+//                                 OWNER_ALERT_ENABLED, OWNER_ERROR_COOLDOWN_SEC,
 //                                 IMAGE_URL (optionnelle).
 
 // keccak256 des signatures (verifiees contre contracts-token/src/VestingPresale.sol).
@@ -174,12 +176,78 @@ function formatMessage(p, progress, rank) {
   return lines.join('\n');
 }
 
-async function telegram(env, method, body) {
-  return fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
+const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const ownerChatId = (env) => (env.OWNER_TELEGRAM_CHAT_ID || '').trim();
+const ownerAlertEnabled = (env) => env.OWNER_ALERT_ENABLED !== '0' && Boolean(ownerChatId(env));
+const ownerErrorCooldownMs = (env) => {
+  const sec = Number(env.OWNER_ERROR_COOLDOWN_SEC ?? 900);
+  return (Number.isFinite(sec) && sec > 0 ? sec : 900) * 1000;
+};
+
+async function telegram(env, method, body, chatId = env.TELEGRAM_CHAT_ID) {
+  const token = (env.TELEGRAM_BOT_TOKEN || '').trim();
+  const target = (chatId || '').trim();
+  return fetch(`https://api.telegram.org/bot${token}/${method}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, parse_mode: 'HTML', ...body }),
+    body: JSON.stringify({ chat_id: target, parse_mode: 'HTML', ...body }),
   });
+}
+
+// Alarme privee proprietaire : aucune identite, aucun emoji, aucun tiret cadratin,
+// liens joobescrow.com et bscscan.com uniquement.
+function formatOwnerPurchase(p, progress, publicStatus) {
+  const token = p.useUSDT ? 'USDT' : 'USDC';
+  const paid = toNum(p.paid);
+  const lines = [
+    '<b>[Private] JOOB presale purchase</b>',
+    `Paid: <b>${fmt(paid)} ${token}</b>`,
+    `Tokens: <b>${fmtTok(p.tokens + p.volumeBonus)} JOOB</b>${p.volumeBonus > 0n ? ` (includes +${fmtTok(p.volumeBonus)} volume bonus)` : ''}`,
+    `Buyer: <a href="${BSCSCAN}/address/${p.buyer}">${p.buyer}</a>`,
+  ];
+  if (p.referrer !== ZERO) {
+    lines.push(`Referrer: <a href="${BSCSCAN}/address/${p.referrer}">${p.referrer}</a> (+${fmtTok(p.referralBonus)} JOOB)`);
+  }
+  if (progress) lines.push(`Raised total: ${fmt(toNum(progress.raised), 2)} USD`);
+  lines.push(`Public alert: ${escHtml(publicStatus)}`);
+  lines.push(`Tx: <a href="${BSCSCAN}/tx/${p.tx}">${p.tx}</a>`);
+  lines.push(`Presale: <a href="${PRESALE_URL}">${PRESALE_URL.replace(/^https:\/\/(www\.)?/, '')}</a>`);
+  return lines.join('\n');
+}
+
+function formatOwnerError(env, kind, details) {
+  const addr = (env.PRESALE_ADDRESS || '').trim();
+  const lines = [
+    '<b>[Private] Presale alert issue</b>',
+    `Reason: ${escHtml(kind)}`,
+    `Details: ${escHtml(details)}`,
+  ];
+  if (addr) lines.push(`Contract: <a href="${BSCSCAN}/address/${addr}">${addr}</a>`);
+  lines.push(`Presale: <a href="${PRESALE_URL}">${PRESALE_URL.replace(/^https:\/\/(www\.)?/, '')}</a>`);
+  return lines.join('\n');
+}
+
+async function sendOwnerAlert(env, text) {
+  if (!ownerAlertEnabled(env)) return false;
+  if (env.DRY_RUN === '1') { console.log(`[DRY_RUN OWNER]\n${text}`); return true; }
+  const res = await telegram(env, 'sendMessage', { text, disable_web_page_preview: true }, ownerChatId(env));
+  if (!res.ok) throw new Error(`Owner Telegram ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  return true;
+}
+
+// Anti-spam sur erreurs RPC / Worker : au plus une alarme privee par type d'erreur toutes les OWNER_ERROR_COOLDOWN_SEC.
+async function notifyOwnerError(env, errStore, kind, details) {
+  if (!ownerAlertEnabled(env)) return;
+  try {
+    const now = Date.now();
+    const cooldown = ownerErrorCooldownMs(env);
+    const prev = errStore ? ((await errStore.get()) ?? {}) : {};
+    if (prev[kind] && now - prev[kind] < cooldown) return;
+    await sendOwnerAlert(env, formatOwnerError(env, kind, details));
+    if (errStore) await errStore.put({ ...prev, [kind]: now });
+  } catch (err) {
+    console.error(`Owner error alert failed (${kind}): ${err.message}`);
+  }
 }
 
 // Classement Top Buyers : texte seul, sans l'image des alertes d'achat.
@@ -203,23 +271,23 @@ async function sendTelegram(env, text) {
 }
 
 // tbStore : etat du classement Top Buyers (Durable Object) ; absent en mode secours KV.
-async function run(env, store, tbStore = null, feedStore = null) {
+async function run(env, store, tbStore = null, feedStore = null, errStore = null) {
   const latest = BigInt(await rpc(env, 'eth_blockNumber', []));
   const safe = latest - CONFIRMATIONS;
   const raised = await raisedAt(env, safe);
   // cursor = { block: dernier bloc entierement traite, sent: achats deja publies dans les
-  //            blocs suivants, raised: totalRaised au bloc `block` }
+  //            blocs suivants, ownerSent: achats deja envoyes au proprietaire, raised: totalRaised au bloc `block` }
   const cursor = JSON.parse((await store.get()) ?? 'null');
   if (!cursor) {
     // Premier lancement : on part du bloc courant (pas de rattrapage d'historique).
-    await store.put(JSON.stringify({ block: safe.toString(), sent: [], raised: raised.toString() }));
+    await store.put(JSON.stringify({ block: safe.toString(), sent: [], ownerSent: [], raised: raised.toString() }));
     console.log(`Cursor initialised at block ${safe}`);
     return;
   }
   // totalRaised inchange : aucun achat depuis le curseur, rien a lire.
   if (cursor.raised !== undefined && BigInt(cursor.raised) === raised) {
     if (safe - BigInt(cursor.block) >= SAVE_EVERY) {
-      await store.put(JSON.stringify({ block: safe.toString(), sent: [], raised: raised.toString() }));
+      await store.put(JSON.stringify({ block: safe.toString(), sent: [], ownerSent: [], raised: raised.toString() }));
     }
     return;
   }
@@ -229,17 +297,27 @@ async function run(env, store, tbStore = null, feedStore = null) {
   // Les RPC publics ne servent que les blocs recents : sans RPC de secours, apres une
   // longue panne on saute en avant (les achats manques restent visibles sur BscScan).
   if (safe - from > MAX_LAG && !env.FALLBACK_RPC_URL) {
-    console.warn(`Cursor too old (${from}), skipping to ${safe - MAX_LAG}`);
+    const msg = `Cursor too old (block ${from} to ${safe}), skipped to ${safe - MAX_LAG} without FALLBACK_RPC_URL.`;
+    console.warn(msg);
+    await notifyOwnerError(env, errStore, 'rpc_cursor_skipped', msg);
     from = safe - MAX_LAG;
     cursor.sent = [];
+    cursor.ownerSent = [];
   }
   const { logs, scannedTo } = await getLogs(env, from, safe);
-  if (scannedTo < from) throw new Error(`eth_getLogs failed from block ${from}`);
+  if (scannedTo < from) {
+    const delta = cursor.raised !== undefined ? raised - BigInt(cursor.raised) : null;
+    const deltaText = delta !== null && delta > 0n ? ` totalRaised increased by ${fmt(toNum(delta), 2)} USD.` : '';
+    const errMsg = `eth_getLogs failed from block ${from} to ${safe}.${deltaText}`;
+    await notifyOwnerError(env, errStore, 'rpc_get_logs_failed', errMsg);
+    throw new Error(errMsg);
+  }
   // totalRaised n'est enregistre qu'une fois le retard entierement rattrape : sinon
   // l'execution suivante doit reprendre la lecture des events la ou elle s'est arretee.
   const nextRaised = scannedTo === safe ? raised.toString() : cursor.raised;
 
-  const already = new Set(cursor.sent);
+  const already = new Set(cursor.sent ?? []);
+  const ownerAlready = new Set(cursor.ownerSent ?? []);
   const all = decodePurchases(logs);
   const blockOf = new Map(all.map((p) => [p.key, p.block]));
   const purchases = all.filter((p) => !already.has(p.key));
@@ -263,16 +341,43 @@ async function run(env, store, tbStore = null, feedStore = null) {
     // Arret (erreur ou limite) : on reprend au bloc de cet achat, sans republier ceux deja envoyes.
     const stopAt = async () => {
       const sent = [...already].filter((k) => blockOf.get(k) === p.block);
-      await store.put(JSON.stringify({ block: (p.block - 1n).toString(), sent, raised: cursor.raised }));
+      const ownerSent = [...ownerAlready].filter((k) => blockOf.get(k) === p.block);
+      await store.put(JSON.stringify({ block: (p.block - 1n).toString(), sent, ownerSent, raised: cursor.raised }));
     };
     if (sends >= MAX_SENDS_PER_RUN) { await stopAt(); return; }
-    try {
+
+    let publicStatus = 'sent';
+    let publicFailed = false;
+    if (env.DRY_RUN === '1') {
+      publicStatus = 'filtered (DRY_RUN enabled)';
       await sendTelegram(env, formatMessage(p, progress, ranks.get(p.key)));
-    } catch (err) {
-      console.error(err);
+    } else if (!(env.TELEGRAM_CHAT_ID || '').trim()) {
+      publicStatus = 'filtered (missing TELEGRAM_CHAT_ID)';
+    } else {
+      try {
+        await sendTelegram(env, formatMessage(p, progress, ranks.get(p.key)));
+      } catch (err) {
+        console.error(err);
+        publicFailed = true;
+        publicStatus = `failed (send error: ${err.message})`;
+      }
+    }
+
+    // Alarme privee proprietaire : envoyee pour chaque achat, meme si l'alerte publique est filtree ou echoue.
+    if (!ownerAlready.has(p.key)) {
+      try {
+        await sendOwnerAlert(env, formatOwnerPurchase(p, progress, publicStatus));
+        ownerAlready.add(p.key);
+      } catch (ownerErr) {
+        console.error(`Owner purchase alert failed: ${ownerErr.message}`);
+      }
+    }
+
+    if (publicFailed) {
       await stopAt();
       return;
     }
+
     already.add(p.key);
     sends++;
     // Fil public des derniers achats (stats.joobescrow.com) : alimente a chaque alerte envoyee.
@@ -280,7 +385,7 @@ async function run(env, store, tbStore = null, feedStore = null) {
       try { await feedStore.push(p, raised); } catch (err) { console.warn(`Feed: ${err.message}`); }
     }
   }
-  await store.put(JSON.stringify({ block: scannedTo.toString(), sent: [], raised: nextRaised }));
+  await store.put(JSON.stringify({ block: scannedTo.toString(), sent: [], ownerSent: [], raised: nextRaised }));
 }
 
 // Curseur en KV : ancien stockage, garde a jour en copie pour le mode secours.
@@ -313,12 +418,23 @@ export class AlertsRunner extends DurableObject {
         get: async () => (await this.ctx.storage.get('topBuyers')) ?? null,
         put: (value) => this.ctx.storage.put('topBuyers', value),
       };
-      await run(this.env, store, tbStore, this.feedStore());
+      const errStore = {
+        get: async () => (await this.ctx.storage.get('ownerErrors')) ?? {},
+        put: (value) => this.ctx.storage.put('ownerErrors', value),
+      };
+      await run(this.env, store, tbStore, this.feedStore(), errStore);
       return 'ok';
     } catch (err) {
       // Erreur de traitement (RPC, Telegram...) : renvoyee comme resultat, pour que
       // l'appelant ne la confonde pas avec un objet injoignable.
       console.error(err);
+      const errStore = {
+        get: async () => (await this.ctx.storage.get('ownerErrors')) ?? {},
+        put: (value) => this.ctx.storage.put('ownerErrors', value),
+      };
+      if (!String(err.message).startsWith('eth_getLogs failed')) {
+        await notifyOwnerError(this.env, errStore, 'rpc_or_worker_error', err.message);
+      }
       return `error: ${err.message}`;
     } finally {
       this.running = false;
@@ -411,7 +527,12 @@ export default {
         // Objet injoignable ou muet : les alertes continuent avec le curseur KV
         // (risque de doublon, mais aucun achat oublie).
         console.error(`Durable Object unavailable, KV cursor fallback: ${err.message}`);
-        await run(env, kvStore(env));
+        const kvErrStore = {
+          get: async () => JSON.parse((await env.STATE.get('ownerErrors')) ?? '{}'),
+          put: (value) => env.STATE.put('ownerErrors', JSON.stringify(value)).catch(() => {}),
+        };
+        await notifyOwnerError(env, kvErrStore, 'durable_object_fallback', err.message);
+        await run(env, kvStore(env), null, null, kvErrStore);
         return;
       }
       // Erreur de traitement (RPC, Telegram...) : relancee pour apparaitre dans les

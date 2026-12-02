@@ -4,6 +4,7 @@ import { NicheProvider } from "../../context/NicheContext";
 import { XMTPProviderWrapper } from "../../context/XMTPContext";
 import AppGuard from "../../components/AppGuard";
 import SecurityBanner from "../../components/SecurityBanner";
+import WithdrawableBanner from "../../components/WithdrawableBanner";
 
 export default function AppLayout({ children }) {
   return (
@@ -14,6 +15,7 @@ export default function AppLayout({ children }) {
             <Sidebar />
             <main className="main-content">
               <AppGuard>
+                <WithdrawableBanner />
                 <SecurityBanner />
                 {children}
               </AppGuard>

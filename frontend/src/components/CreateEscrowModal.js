@@ -16,6 +16,9 @@ import { gasHelp } from '../config/gas';
 import { tierForUnits, FEE_MIN_USD, FEE_MAX_USD, FEE_RANGE_MESSAGE, PAID_TOKENS } from '../config/feeTiers';
 import { checkTierOnChain, TIER_CHECK_MESSAGES } from '../lib/feeTierCheck';
 import { telegramAlertsUrl } from '../config/links';
+import { PAY_LINK_TOPUP_ENABLED, TOPUP_ENABLED, TOPUP_SHORTFALL_MARGIN_USD, TOPUP_REFUEL_USD } from '../config/crossChainTopUp';
+import { CARD_ONRAMP_ENABLED, CARD_ONRAMP_MIN_USD, CARD_ONRAMP_FEE_BUFFER_BPS } from '../config/cardOnramp';
+import BridgePanel from './BridgePanel';
 import './CreateEscrowModal.css';
 
 // Montant saisi -> unites du token (bigint), ou null si invalide. USDT et USDC BEP-20 : 18 decimales.
@@ -33,6 +36,7 @@ const fmt = (units) => Number(ethers.formatUnits(units, TOKEN_DECIMALS)).toLocal
 export default function CreateEscrowModal({
   onClose,
   onSuccess,
+  onBalanceUpdated,
   prefilledProvider = '',
   prefilledAmount = '',
   prefilledToken = '',
@@ -64,6 +68,9 @@ export default function CreateEscrowModal({
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState(1); // 1: input, 2: approve, 3: create
   const [allowanceSufficient, setAllowanceSufficient] = useState(false);
+  const [balanceState, setBalanceState] = useState(null); // { key, value, decimals }
+  const [balanceTick, setBalanceTick] = useState(0);
+  const [topUpMode, setTopUpMode] = useState(null); // null | 'card' | 'crypto'
 
   const [shareableLink, setShareableLink] = useState(null);
 
@@ -124,6 +131,29 @@ export default function CreateEscrowModal({
     return () => { cancelled = true; clearTimeout(timer); };
   }, [providerTrim, readProvider, gasLow]);
 
+  // Lecture du solde ERC-20 du wallet connecte sur BNB Chain (detecte un manque de fonds avant depot).
+  const balanceKey = account && tokenAddr ? `${account.toLowerCase()}|${tokenAddr.toLowerCase()}` : null;
+  const walletBalance = balanceState && balanceState.key === balanceKey ? balanceState.value : null;
+  const balanceDecimals = balanceState && balanceState.key === balanceKey ? balanceState.decimals : TOKEN_DECIMALS;
+
+  useEffect(() => {
+    let cancelled = false;
+    const reader = readProvider || signer;
+    if (!balanceKey || !reader) return () => { cancelled = true; };
+    (async () => {
+      try {
+        const erc20 = new ethers.Contract(tokenAddr, ERC20_ABI, reader);
+        let decimals = TOKEN_DECIMALS;
+        try { decimals = Number(await erc20.decimals()); } catch { decimals = TOKEN_DECIMALS; }
+        const bal = await erc20.balanceOf(account);
+        if (!cancelled) setBalanceState({ key: balanceKey, value: bal, decimals });
+      } catch {
+        if (!cancelled) setBalanceState(null);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [balanceKey, account, tokenAddr, readProvider, signer, balanceTick]);
+
   // Verification reactive de l'allowance ERC-20 existante pour cocher l'etape 1 si suffisante.
   useEffect(() => {
     let cancelled = false;
@@ -151,7 +181,7 @@ export default function CreateEscrowModal({
       }
     })();
     return () => { cancelled = true; };
-  }, [account, readProvider, signer, tokenAddr, targetContract, amount]);
+  }, [account, readProvider, signer, tokenAddr, targetContract, amount, balanceTick]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -311,6 +341,53 @@ export default function CreateEscrowModal({
   const step1Active = !step1Done && (step === 1 || step === 2);
   const step2Active = step === 3 || (step1Done && step === 1);
 
+  // Solde insuffisant sur BNB Chain (contrats payants) : proposer carte ou autre reseau
+  // en preremplissant le montant manquant + marge (config/crossChainTopUp.js et cardOnramp.js).
+  const canShowTopUp = PAY_LINK_TOPUP_ENABLED && (CARD_ONRAMP_ENABLED || TOPUP_ENABLED);
+  const requiredForBalance = hasValidAmount
+    ? (balanceDecimals === TOKEN_DECIMALS ? amountUnits : (() => { try { return ethers.parseUnits(String(amount).trim(), balanceDecimals); } catch { return null; } })())
+    : null;
+  const needsTopUp = Boolean(
+    canShowTopUp && isPaid && account && !isSelfWallet && requiredForBalance && walletBalance !== null && walletBalance < requiredForBalance
+  );
+  const missingUnits = needsTopUp ? requiredForBalance - walletBalance : 0n;
+  const missingUsd = needsTopUp ? Number(ethers.formatUnits(missingUnits, balanceDecimals)) : 0;
+  const bridgeReceiveAmount = needsTopUp
+    ? (Math.ceil((missingUsd + TOPUP_SHORTFALL_MARGIN_USD) * 100) / 100).toFixed(2)
+    : '';
+  const cardUsdAmount = needsTopUp
+    ? String(Math.max(CARD_ONRAMP_MIN_USD, Math.ceil((missingUsd * (10000 + CARD_ONRAMP_FEE_BUFFER_BPS)) / 10000 + TOPUP_REFUEL_USD)))
+    : '';
+
+  if (topUpMode) {
+    return (
+      <div className="modal-overlay">
+        <div className="modal-content is-form" style={{ maxWidth: '520px' }}>
+          <BridgePanel
+            initialDirection="in"
+            lockDirection
+            initialMethod={topUpMode}
+            initialStable={tokenSym}
+            initialAmount={bridgeReceiveAmount}
+            initialCardUsd={cardUsdAmount}
+            closeLabel="Back to escrow"
+            onClose={() => {
+              setTopUpMode(null);
+              setBalanceTick((n) => n + 1);
+              onBalanceUpdated?.();
+            }}
+            onDone={() => {
+              setBalanceTick((n) => n + 1);
+              onBalanceUpdated?.();
+              setTopUpMode(null);
+              showToast('success', `${tokenSym} received on BNB Chain. You are ready to lock the escrow.`);
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
+
   if (shareableLink) {
     return (
       <div className="modal-overlay">
@@ -460,6 +537,37 @@ export default function CreateEscrowModal({
                 {feePct === 0
                   ? '0% fee for the client and the provider (demo)'
                   : `0% fee for the client. In case of a dispute, the ${feePct}% fee applies to the share awarded to the provider.`}
+              </div>
+            </div>
+          )}
+
+          {needsTopUp && (
+            <div className="create-topup-box" role="status">
+              <div className="create-topup-text">
+                <strong>Not enough {tokenSym} on BNB Chain.</strong>{' '}
+                Your balance is {Number(ethers.formatUnits(walletBalance, balanceDecimals)).toLocaleString('en-US', { maximumFractionDigits: 2 })} {tokenSym} ({missingUsd.toLocaleString('en-US', { maximumFractionDigits: 2 })} {tokenSym} short). Fund your own wallet first, then come straight back here to lock the escrow.
+              </div>
+              <div className="create-topup-actions">
+                {CARD_ONRAMP_ENABLED && (
+                  <button
+                    type="button"
+                    className="btn btn-app-primary create-topup-btn"
+                    onClick={() => setTopUpMode('card')}
+                    disabled={loading}
+                  >
+                    Pay by card
+                  </button>
+                )}
+                {TOPUP_ENABLED && (
+                  <button
+                    type="button"
+                    className="btn btn-app-secondary create-topup-btn"
+                    onClick={() => setTopUpMode('crypto')}
+                    disabled={loading}
+                  >
+                    Funds on another chain
+                  </button>
+                )}
               </div>
             </div>
           )}

@@ -7,3 +7,6 @@ export const CARD_ONRAMP_PROVIDER = 'transak';
 // Minimum en USD (decide le 02/12/2026) : sous 10 $, les frais fixes de la carte pesent trop.
 export const CARD_ONRAMP_MIN_USD = 10;
 export const CARD_ONRAMP_DEFAULT_USD = 50;
+// Marge carte (bps) pour couvrir la route LI.FI Base -> BSC, le gas Base et la variation ETH
+// pendant le paiement (les frais Transak et thirdweb sont deja ajoutes en sus par le fournisseur).
+export const CARD_ONRAMP_FEE_BUFFER_BPS = 300;

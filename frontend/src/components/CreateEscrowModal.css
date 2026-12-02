@@ -183,6 +183,34 @@
   margin-top: 2px;
 }
 
+/* Solde insuffisant dans le formulaire d'escrow : proposition carte ou autre chaine (alerte jaune) */
+.create-topup-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--app-radius-md, 8px);
+  background: rgba(234, 179, 8, 0.08);
+  border: 1px solid rgba(234, 179, 8, 0.45);
+  color: var(--app-text-primary, #F2F5F3);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.create-topup-text strong {
+  color: var(--app-yellow, #EAB308);
+}
+.create-topup-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.create-topup-btn {
+  flex: 1 1 160px;
+  min-height: 38px;
+  font-size: 0.84rem;
+}
+
 /* Option d'envoi de BNB au prestataire sans gas (jaune = attention) */
 .create-gas-option {
   display: flex;

@@ -6,7 +6,8 @@ import EscrowCard from '../../../components/EscrowCard';
 import CreateEscrowModal from '../../../components/CreateEscrowModal';
 import CreatePayLinkModal from '../../../components/CreatePayLinkModal';
 import TopUpFromChainModal from '../../../components/TopUpFromChainModal';
-import { TOPUP_ENABLED, TOPUP_TEST_PARAM } from '../../../config/crossChainTopUp';
+import BridgeOutModal from '../../../components/BridgeOutModal';
+import { TOPUP_ENABLED, TOPUP_TEST_PARAM, BRIDGE_OUT_AFTER_WITHDRAW_ENABLED } from '../../../config/crossChainTopUp';
 import { parsePayParams } from '../../../config/payLink';
 import { OPEN_CREATE_PARAM } from '../../../config/appEntry';
 import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
@@ -19,6 +20,7 @@ import { ethers } from 'ethers';
 import { TOKEN_ADDRESSES, ERC20_ABI, ESCROW_ABI } from '../../../config/contract';
 import { isUserRejection, walletErrorMessage } from '../../../lib/walletErrors';
 import { resolveEscrowContract, contractsForNiche, symbolForToken, escrowKey } from '../../../lib/escrowContract';
+import { invalidateWithdrawableCache, WITHDRAWABLE_UPDATED_EVENT, formatWithdrawableAmount } from '../../../lib/withdrawable';
 import { FEE_RANGE_TEXT } from '../../../config/feeTiers';
 import './page.css';
 
@@ -40,6 +42,9 @@ function DashboardContent() {
   const [errorDismissed, setErrorDismissed] = useState(false);
   const [showPayLinkModal, setShowPayLinkModal] = useState(false);
   const [showTopUp, setShowTopUp] = useState(false);
+  const [topUpPrefill, setTopUpPrefill] = useState(null); // { amount, sym }
+  const [lastWithdrawn, setLastWithdrawn] = useState(null); // { amount, sym }
+  const [showBridgeOut, setShowBridgeOut] = useState(false);
   // Montants par jeton de la niche (USDT par defaut ; USDT + USDC pour la demo).
   const [pending, setPending] = useState({});
   const [balances, setBalances] = useState(null);
@@ -158,7 +163,17 @@ function DashboardContent() {
     }
   }, [fetchPending, fetchInvited, readProvider, provider, highlightedId]);
 
-  const handleClaim = async ({ contract: addr, sym }) => {
+  useEffect(() => {
+    if (!account) return undefined;
+    const onUpdated = (e) => {
+      const target = e?.detail?.address;
+      if (!target || target.toLowerCase() === account.toLowerCase()) fetchPending();
+    };
+    window.addEventListener(WITHDRAWABLE_UPDATED_EVENT, onUpdated);
+    return () => window.removeEventListener(WITHDRAWABLE_UPDATED_EVENT, onUpdated);
+  }, [account, fetchPending]);
+
+  const handleClaim = async ({ contract: addr, sym, amount }) => {
     if (!signer) return;
     try {
       await ensureCorrectChain();
@@ -167,6 +182,10 @@ function DashboardContent() {
       showToast('success', 'Withdrawal transaction sent!');
       await tx.wait();
       showToast('success', 'Withdrawal successful!');
+      if (BRIDGE_OUT_AFTER_WITHDRAW_ENABLED && !niche.isDemo) {
+        setLastWithdrawn({ amount, sym });
+      }
+      invalidateWithdrawableCache(account);
       fetchPending();
     } catch (err) {
       console.error(err);
@@ -260,6 +279,33 @@ function DashboardContent() {
         </div>
       </div>
 
+      {BRIDGE_OUT_AFTER_WITHDRAW_ENABLED && lastWithdrawn && (
+        <div className="withdrawable-banner" role="status" aria-live="polite" style={{ marginBottom: 0 }}>
+          <div className="withdrawable-banner-text">
+            <span className="withdrawable-banner-dot" aria-hidden="true" />
+            <span>
+              Withdrawn <strong className="tabular-nums">{formatWithdrawableAmount(lastWithdrawn.amount)} {lastWithdrawn.sym}</strong> to your BNB Chain wallet.
+            </span>
+          </div>
+          <div className="withdrawable-banner-actions">
+            <button
+              type="button"
+              className="btn btn-app-primary withdrawable-banner-btn"
+              onClick={() => setShowBridgeOut(true)}
+            >
+              Send to another network
+            </button>
+            <button
+              type="button"
+              className="btn btn-app-secondary withdrawable-banner-btn"
+              onClick={() => setLastWithdrawn(null)}
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
       {highlightedId && invitedEscrow && (() => {
         const short = (a) => a ? `${a.substring(0, 6)}...${a.substring(a.length - 4)}` : '';
         const meProvider = account && invitedEscrow.provider.toLowerCase() === account.toLowerCase();
@@ -341,14 +387,40 @@ function DashboardContent() {
           onClose={() => {
             setUserOpenedModal(false);
             setModalDismissed(true);
+            setTopUpPrefill(null);
           }}
           onSuccess={() => router.push(`/${niche.slug}/all`)}
+          onBalanceUpdated={fetchPending}
+          prefilledAmount={topUpPrefill?.amount || ''}
+          prefilledToken={topUpPrefill?.sym || ''}
           payRequest={payRequest}
         />
       )}
 
       {showTopUp && (
-        <TopUpFromChainModal onClose={() => setShowTopUp(false)} onDone={fetchPending} />
+        <TopUpFromChainModal
+          onClose={() => setShowTopUp(false)}
+          onDone={fetchPending}
+          onPayNow={({ amount, sym }) => {
+            setShowTopUp(false);
+            setTopUpPrefill({ amount: amount || '', sym: sym || 'USDT' });
+            setUserOpenedModal(true);
+            setModalDismissed(false);
+          }}
+        />
+      )}
+
+      {showBridgeOut && lastWithdrawn && (
+        <BridgeOutModal
+          amount={lastWithdrawn.amount}
+          sym={lastWithdrawn.sym}
+          onClose={() => setShowBridgeOut(false)}
+          onDone={() => {
+            setShowBridgeOut(false);
+            setLastWithdrawn(null);
+            fetchPending();
+          }}
+        />
       )}
 
       {showPayLinkModal && (

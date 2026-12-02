@@ -35,6 +35,12 @@ export const ALERTS = {
   demoTag: '(demo)',
 };
 
+// Relance unique quand un prestataire n'a pas encore retire ses fonds liberes (modele pull).
+export const WITHDRAW_REMINDER = {
+  enabled: true,
+  delaySeconds: 86400, // 24 h
+};
+
 export const CATEGORIES = ['influence', 'talent', 'pro', 'trade', 'prime', 'audit', 'dev', 'art', 'gaming', 'realestate', 'music', 'cm', 'domain', 'mergers', 'bounty', 'otc'];
 export const DEFAULT_CATEGORY = 'pro';
 export const AMOUNT_MIN = 1;

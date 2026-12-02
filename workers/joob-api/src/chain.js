@@ -5,6 +5,7 @@ import { MULTICALL3, PAID_CONTRACTS, DEMO_CONTRACT, TOKENS, DECIMALS, STATUS, SI
 const ESCROW = new ethers.Interface([
   'function escrowCounter() view returns (uint256)',
   'function escrows(uint256) view returns (address client, address provider, address token, uint256 amount, uint256 feeBPS, uint256 createdAt, uint256 timeoutDate, uint8 status, bool accepted)',
+  'function withdrawable(address user, address token) view returns (uint256)',
 ]);
 const MC = new ethers.Interface(['function aggregate3((address target, bool allowFailure, bytes callData)[] calls) view returns ((bool success, bytes returnData)[])']);
 const SYMBOL = Object.fromEntries(Object.entries(TOKENS).map(([s, a]) => [a.toLowerCase(), s]));
@@ -79,6 +80,32 @@ export async function readAllEscrows(env, { includeDemo = false } = {}) {
     if (e.client !== ethers.ZeroAddress) all.push(toEscrow(calls[i].target, calls[i].id, e));
   });
   return all;
+}
+
+/** Soldes a retirer (withdrawable) d'une adresse sur tous les contrats escrow, en un appel multicall. */
+export async function readWithdrawable(env, address, { includeDemo = true } = {}) {
+  const checksum = ethers.getAddress(address);
+  const contracts = includeDemo ? [...PAID_CONTRACTS, DEMO_CONTRACT] : PAID_CONTRACTS;
+  const tokenEntries = Object.entries(TOKENS);
+  const calls = [];
+  for (const target of contracts) {
+    for (const [sym, tokenAddr] of tokenEntries) {
+      calls.push({ target, sym, data: ESCROW.encodeFunctionData('withdrawable', [checksum, tokenAddr]) });
+    }
+  }
+  const res = await multicall(provider(env), calls);
+  const totalsBySym = Object.fromEntries(tokenEntries.map(([sym]) => [sym, 0n]));
+  const items = [];
+  res.forEach((r, i) => {
+    if (!r.success || !r.returnData || r.returnData === '0x') return;
+    const amountWei = ESCROW.decodeFunctionResult('withdrawable', r.returnData)[0];
+    if (amountWei > 0n) {
+      const { target, sym } = calls[i];
+      totalsBySym[sym] += amountWei;
+      items.push({ contract: ethers.getAddress(target), sym, amountWei, amount: ethers.formatUnits(amountWei, DECIMALS) });
+    }
+  });
+  return { items, totalsBySym, hasAny: items.length > 0 };
 }
 
 /** Reputation d'une adresse : faits on-chain uniquement. */
