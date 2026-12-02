@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useWeb3 } from '../context/Web3Context';
 import { useToast } from '../context/ToastContext';
 import { WITHDRAW_BANNER_ENABLED } from '../config/withdrawable';
+import { BRIDGE_OUT_AFTER_WITHDRAW_ENABLED } from '../config/crossChainTopUp';
 import {
   WITHDRAWABLE_UPDATED_EVENT,
   executeWithdraw,
@@ -14,12 +15,15 @@ import {
   readWithdrawable,
 } from '../lib/withdrawable';
 import { isUserRejection, walletErrorMessage } from '../lib/walletErrors';
+import BridgeOutModal from './BridgeOutModal';
 
 export default function WithdrawableBanner() {
   const { account, provider, readProvider, signer, ensureCorrectChain } = useWeb3();
   const { showToast } = useToast();
   const [data, setData] = useState(null);
   const [busyKey, setBusyKey] = useState(null);
+  const [lastWithdrawn, setLastWithdrawn] = useState(null); // { amount, sym }
+  const [showBridgeOut, setShowBridgeOut] = useState(false);
 
   const load = useCallback(async ({ force = false } = {}) => {
     const reader = readProvider || provider;
@@ -61,7 +65,7 @@ export default function WithdrawableBanner() {
     };
   }, [account, readProvider, provider, load]);
 
-  if (!WITHDRAW_BANNER_ENABLED || !account || !data?.hasAny) return null;
+  if (!WITHDRAW_BANNER_ENABLED || !account || (!data?.hasAny && !lastWithdrawn && !showBridgeOut)) return null;
 
   const handleWithdraw = async (item) => {
     if (!signer || busyKey) return;
@@ -76,6 +80,9 @@ export default function WithdrawableBanner() {
         account,
       });
       showToast('success', `${formatWithdrawableAmount(item.amountWei)} ${item.sym} withdrawn to your wallet.`);
+      if (BRIDGE_OUT_AFTER_WITHDRAW_ENABLED) {
+        setLastWithdrawn({ amount: item.amount, sym: item.sym });
+      }
       await load({ force: true });
     } catch (err) {
       console.error('[WithdrawableBanner withdraw]', err);
@@ -87,33 +94,77 @@ export default function WithdrawableBanner() {
     }
   };
 
-  const summary = formatWithdrawableSummary(data.totalsBySym);
+  const summary = data?.hasAny ? formatWithdrawableSummary(data.totalsBySym) : '';
 
   return (
-    <div className="withdrawable-banner" role="status" aria-live="polite">
-      <div className="withdrawable-banner-text">
-        <span className="withdrawable-banner-dot" aria-hidden="true" />
-        <span>
-          You have <strong className="tabular-nums">{summary}</strong> ready to withdraw
-        </span>
-      </div>
-      <div className="withdrawable-banner-actions">
-        {data.items.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            className="btn btn-app-primary withdrawable-banner-btn tabular-nums"
-            disabled={!signer || Boolean(busyKey)}
-            onClick={() => handleWithdraw(item)}
-          >
-            {busyKey === item.key
-              ? 'Withdrawing...'
-              : data.items.length === 1
-                ? 'Withdraw'
-                : `Withdraw ${formatWithdrawableAmount(item.amountWei)} ${item.sym}`}
-          </button>
-        ))}
-      </div>
-    </div>
+    <>
+      {data?.hasAny && (
+        <div className="withdrawable-banner" role="status" aria-live="polite">
+          <div className="withdrawable-banner-text">
+            <span className="withdrawable-banner-dot" aria-hidden="true" />
+            <span>
+              You have <strong className="tabular-nums">{summary}</strong> ready to withdraw
+            </span>
+          </div>
+          <div className="withdrawable-banner-actions">
+            {data.items.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className="btn btn-app-primary withdrawable-banner-btn tabular-nums"
+                disabled={!signer || Boolean(busyKey)}
+                onClick={() => handleWithdraw(item)}
+              >
+                {busyKey === item.key
+                  ? 'Withdrawing...'
+                  : data.items.length === 1
+                    ? 'Withdraw'
+                    : `Withdraw ${formatWithdrawableAmount(item.amountWei)} ${item.sym}`}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {BRIDGE_OUT_AFTER_WITHDRAW_ENABLED && lastWithdrawn && (
+        <div className="withdrawable-banner" role="status" aria-live="polite">
+          <div className="withdrawable-banner-text">
+            <span className="withdrawable-banner-dot" aria-hidden="true" />
+            <span>
+              Withdrawn <strong className="tabular-nums">{formatWithdrawableAmount(lastWithdrawn.amount)} {lastWithdrawn.sym}</strong> to your BNB Chain wallet.
+            </span>
+          </div>
+          <div className="withdrawable-banner-actions">
+            <button
+              type="button"
+              className="btn btn-app-primary withdrawable-banner-btn"
+              onClick={() => setShowBridgeOut(true)}
+            >
+              Send to another network
+            </button>
+            <button
+              type="button"
+              className="btn btn-app-secondary withdrawable-banner-btn"
+              onClick={() => setLastWithdrawn(null)}
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
+      {showBridgeOut && lastWithdrawn && (
+        <BridgeOutModal
+          amount={lastWithdrawn.amount}
+          sym={lastWithdrawn.sym}
+          onClose={() => setShowBridgeOut(false)}
+          onDone={() => {
+            setShowBridgeOut(false);
+            setLastWithdrawn(null);
+            load({ force: true });
+          }}
+        />
+      )}
+    </>
   );
 }

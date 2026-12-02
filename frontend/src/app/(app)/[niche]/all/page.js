@@ -11,10 +11,12 @@ import { PAID_CONTRACTS } from '../../../../config/feeTiers';
 import { ESCROW_ABI, TOKEN_ADDRESSES } from '../../../../config/contract';
 import { loadMyEscrows } from '../../../../lib/myEscrows';
 import { readEscrowReference, cacheKey } from '../../../../lib/escrowReference';
-import { invalidateWithdrawableCache, WITHDRAWABLE_UPDATED_EVENT } from '../../../../lib/withdrawable';
+import { invalidateWithdrawableCache, WITHDRAWABLE_UPDATED_EVENT, formatWithdrawableAmount } from '../../../../lib/withdrawable';
+import { BRIDGE_OUT_AFTER_WITHDRAW_ENABLED } from '../../../../config/crossChainTopUp';
 import { isUserRejection, walletErrorMessage } from '../../../../lib/walletErrors';
 import EscrowCard from '../../../../components/EscrowCard';
 import WalletConnect from '../../../../components/WalletConnect';
+import BridgeOutModal from '../../../../components/BridgeOutModal';
 import '../page.css';
 
 // Les 5 contrats payants (ouverts ou fermes, grille par montant) + la demo.
@@ -41,6 +43,8 @@ export default function MyEscrowsPage() {
   const { showToast } = useToast();
   const [rows, setRows] = useState(null);
   const [pending, setPending] = useState([]);
+  const [lastWithdrawn, setLastWithdrawn] = useState(null); // { amount, sym }
+  const [showBridgeOut, setShowBridgeOut] = useState(false);
   const [filter, setFilter] = useState('active');
   const [search, setSearch] = useState('');
   // References remontees par chaque EscrowCard (et pre-lues depuis le cache localStorage escrowRef2:).
@@ -147,7 +151,7 @@ export default function MyEscrowsPage() {
     };
   }, [search, rows, readProvider]);
 
-  const claim = async ({ niche: n, sym }) => {
+  const claim = async ({ niche: n, sym, amount }) => {
     if (!signer) return;
     try {
       await ensureCorrectChain();
@@ -156,6 +160,9 @@ export default function MyEscrowsPage() {
       showToast('success', 'Withdrawal transaction sent!');
       await tx.wait();
       showToast('success', 'Withdrawal successful!');
+      if (BRIDGE_OUT_AFTER_WITHDRAW_ENABLED && !n.isDemo) {
+        setLastWithdrawn({ amount, sym });
+      }
       invalidateWithdrawableCache(account);
       load();
     } catch (err) {
@@ -254,6 +261,33 @@ export default function MyEscrowsPage() {
             </div>
           )}
 
+          {BRIDGE_OUT_AFTER_WITHDRAW_ENABLED && lastWithdrawn && (
+            <div className="withdrawable-banner" role="status" aria-live="polite" style={{ marginBottom: 20 }}>
+              <div className="withdrawable-banner-text">
+                <span className="withdrawable-banner-dot" aria-hidden="true" />
+                <span>
+                  Withdrawn <strong className="tabular-nums">{formatWithdrawableAmount(lastWithdrawn.amount)} {lastWithdrawn.sym}</strong> to your BNB Chain wallet.
+                </span>
+              </div>
+              <div className="withdrawable-banner-actions">
+                <button
+                  type="button"
+                  className="btn btn-app-primary withdrawable-banner-btn"
+                  onClick={() => setShowBridgeOut(true)}
+                >
+                  Send to another network
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-app-secondary withdrawable-banner-btn"
+                  onClick={() => setLastWithdrawn(null)}
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="dashboard-controls" style={{ flexWrap: 'wrap', gap: 15 }}>
             <div className="tabs" style={{ flexWrap: 'wrap', gap: '8px 20px' }}>
               {FILTERS.map((f) => (
@@ -315,6 +349,19 @@ export default function MyEscrowsPage() {
             </div>
           )}
         </>
+      )}
+
+      {showBridgeOut && lastWithdrawn && (
+        <BridgeOutModal
+          amount={lastWithdrawn.amount}
+          sym={lastWithdrawn.sym}
+          onClose={() => setShowBridgeOut(false)}
+          onDone={() => {
+            setShowBridgeOut(false);
+            setLastWithdrawn(null);
+            load();
+          }}
+        />
       )}
     </div>
   );
