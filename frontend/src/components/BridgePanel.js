@@ -14,7 +14,8 @@ import { TOPUP_REFUEL_BELOW_BNB, TOPUP_REFUEL_USD } from '../config/crossChainTo
 import { BSC_CHAIN_ID, lifiReadClient, makeLifiClient, progressOf, quoteCost } from '../lib/crosschain/lifi';
 import { useSourceBalance } from '../lib/crosschain/hooks';
 import { NATIVE, useCatalog } from '../lib/crosschain/sources';
-import CardOnramp from './CardOnramp';
+import { prepareCardOnramp } from './CardOnramp';
+import { CARD_ONRAMP_ENABLED, CARD_ONRAMP_MIN_USD } from '../config/cardOnramp';
 import { bridgeOutQuote, hasRefuel, runTopUp, topUpQuote } from '../lib/crosschain/topup';
 import { isUserRejection, walletErrorMessage } from '../lib/walletErrors';
 import TokenPicker, { TokenLogo } from './TokenPicker';
@@ -55,6 +56,10 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
   const [error, setError] = useState('');
   const [done, setDone] = useState(null);
   const [tick, setTick] = useState(0);
+  // Entree : crypto (token d'une chaine) ou carte (BNB achete chez Transak, puis converti ici).
+  const [method, setMethod] = useState('crypto');
+  const [cardUsdText, setCardUsdText] = useState('');
+  const [cardOpened, setCardOpened] = useState(false);
   const isIn = direction === 'in';
 
   // Soldes sur BSC : BNB (gas a ajouter a l'arrivee) et USDT/USDC (montant envoyable en sortie).
@@ -80,7 +85,7 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
   const outTooMuch = !isIn && stableBal !== null && amountWei > stableBal;
 
   let params = null;
-  if (account && other && amountWei > 0n) {
+  if (account && other && amountWei > 0n && !(isIn && method === 'card')) {
     if (isIn && !other.direct) {
       params = { kind: 'in', fromChainId: other.chainId, fromToken: other.address, toToken: TOKEN_ADDRESSES[stable], amountWei, account, refuelUsd };
     } else if (!isIn && !sameAsStable && !outTooMuch) {
@@ -123,6 +128,27 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
 
   const reset = () => { setOther(null); setAmount(''); setError(''); setDone(null); };
 
+  const byCard = CARD_ONRAMP_ENABLED && isIn && method === 'card';
+  const cardUsd = Number(cardUsdText);
+  const handleCard = async () => {
+    if (!account || !bnbRow?.priceUSD || !(cardUsd >= CARD_ONRAMP_MIN_USD)) return;
+    setBusy('Opening card payment…'); setError('');
+    const win = window.open('about:blank', '_blank');
+    try {
+      const data = await prepareCardOnramp({ receiver: account, usd: cardUsd, bnbPriceUsd: bnbRow.priceUSD });
+      if (win) win.location.href = data.link; else window.location.href = data.link;
+      setCardOpened(true);
+      setOther(bnbRow);
+      setAmount('');
+      setMethod('crypto');
+    } catch {
+      win?.close();
+      setError('Card payment is not available right now. Please try again later.');
+    } finally {
+      setBusy('');
+    }
+  };
+
   const handleRun = async () => {
     if (!params || !walletProvider) return;
     setError(''); setDone(null);
@@ -164,6 +190,13 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
   let onClick = handleRun;
   if (busy) cta = busy;
   else if (!account) { cta = 'Connect wallet'; onClick = () => open(); }
+  else if (byCard) {
+    onClick = handleCard;
+    if (cardUsdText === '') { cta = 'Enter an amount'; disabled = true; }
+    else if (!(cardUsd >= CARD_ONRAMP_MIN_USD)) { cta = `Minimum $${CARD_ONRAMP_MIN_USD}`; disabled = true; }
+    else if (!bnbRow?.priceUSD) { cta = 'Loading…'; disabled = true; }
+    else cta = `Buy with card · $${cardUsd}`;
+  }
   else if (!other) { cta = isIn ? 'Choose where your funds are' : 'Choose what you receive'; disabled = true; }
   else if (isIn && other.direct) { cta = `Your ${other.direct} is already on BNB Chain`; disabled = true; }
   else if (sameAsStable) { cta = 'Choose another token or network'; disabled = true; }
@@ -242,16 +275,35 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
             : `Send ${stable} from your wallet on BNB Chain and receive the token of your choice on another network, on the same wallet.`}
         </p>
 
-        {isIn ? (
-          <>
-            <CardOnramp
-              account={account}
-              bnbRow={bnbRow}
-              onPayWithBnb={(row) => { setOther(row); setError(''); setDone(null); }}
-              className="form-group"
-              hint={`BNB is sent straight to your wallet. Then convert it to ${stable} below: a little BNB stays for gas. Minimum $10. Card fees are lower on larger amounts.`}
-              doneText={`Payment page opened. Once your BNB arrives, BNB on BNB Chain is already selected below: enter the ${stable} amount and convert.`}
+        {isIn && CARD_ONRAMP_ENABLED && (
+          <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }} role="tablist" aria-label="Payment method">
+            {[['crypto', 'With Crypto'], ['card', 'With Card']].map(([m, label]) => (
+              <button key={m} type="button" role="tab" aria-selected={method === m}
+                className={`btn ${method === m ? 'btn-app-primary' : 'btn-app-secondary'}`} style={{ flex: 1 }}
+                onClick={() => { if (!busy) { setMethod(m); setError(''); } }}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {byCard ? (
+          <div className="form-group">
+            <label>You pay by card ($) · minimum ${CARD_ONRAMP_MIN_USD}</label>
+            <input
+              type="text" inputMode="decimal" value={cardUsdText} placeholder="Amount"
+              onChange={(e) => { setCardUsdText(e.target.value.replace(',', '.').replace(/[^0-9.]/g, '')); setError(''); }}
+              aria-label="Amount to pay by card in USD"
             />
+            <p className="form-hint">Powered by Transak · Card fees apply, lower on larger amounts.</p>
+          </div>
+        ) : isIn ? (
+          <>
+            {cardOpened && other?.chainId === BSC_CHAIN_ID && (
+              <p className="form-hint" style={{ color: '#a3e635' }}>
+                Card payment opened. Once your BNB arrives (usually a few minutes), click MAX, then convert to {stable}.
+              </p>
+            )}
             {stableInput('You receive on BNB Chain')}
             <div className="form-group">
               <label>Your funds are</label>
