@@ -14,7 +14,7 @@ import { TOPUP_REFUEL_BELOW_BNB, TOPUP_REFUEL_USD } from '../config/crossChainTo
 import { BSC_CHAIN_ID, lifiReadClient, makeLifiClient, progressOf, quoteCost } from '../lib/crosschain/lifi';
 import { useSourceBalance } from '../lib/crosschain/hooks';
 import { NATIVE, useCatalog } from '../lib/crosschain/sources';
-import { prepareCardOnramp } from './CardOnramp';
+import { prepareCardOnramp, openOnrampLink } from './CardOnramp';
 import { CARD_ONRAMP_ENABLED, CARD_ONRAMP_MIN_USD } from '../config/cardOnramp';
 import { bridgeOutQuote, hasRefuel, runTopUp, topUpQuote } from '../lib/crosschain/topup';
 import { isUserRejection, walletErrorMessage } from '../lib/walletErrors';
@@ -131,14 +131,13 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
   const byCard = CARD_ONRAMP_ENABLED && isIn && method === 'card';
   const cardUsd = Number(cardUsdText);
   const handleCard = async () => {
-    if (!account || !bnbRow?.priceUSD || !(cardUsd >= CARD_ONRAMP_MIN_USD)) return;
+    if (!account || !(cardUsd >= CARD_ONRAMP_MIN_USD)) return;
     setBusy('Opening card payment…'); setError('');
     const win = window.open('about:blank', '_blank');
     try {
-      const data = await prepareCardOnramp({ receiver: account, usd: cardUsd, bnbPriceUsd: bnbRow.priceUSD });
-      if (win) win.location.href = data.link; else window.location.href = data.link;
+      const data = await prepareCardOnramp({ receiver: account, usd: cardUsd });
+      openOnrampLink(win, data.link);
       setCardOpened(true);
-      setOther(bnbRow);
       setAmount('');
       setMethod('crypto');
     } catch {
@@ -194,7 +193,6 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
     onClick = handleCard;
     if (cardUsdText === '') { cta = 'Enter an amount'; disabled = true; }
     else if (!(cardUsd >= CARD_ONRAMP_MIN_USD)) { cta = `Minimum $${CARD_ONRAMP_MIN_USD}`; disabled = true; }
-    else if (!bnbRow?.priceUSD) { cta = 'Loading…'; disabled = true; }
     else cta = `Buy with card · $${cardUsd}`;
   }
   else if (!other) { cta = isIn ? 'Choose where your funds are' : 'Choose what you receive'; disabled = true; }
@@ -299,9 +297,9 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
           </div>
         ) : isIn ? (
           <>
-            {cardOpened && other?.chainId === BSC_CHAIN_ID && (
+            {cardOpened && (
               <p className="form-hint" style={{ color: '#a3e635' }}>
-                Card payment opened. Once your BNB arrives (usually a few minutes), click MAX, then convert to {stable}.
+                Card payment opened. USDT arrives on your wallet on BNB Chain in a few minutes: then create your escrow with "Pay someone". You also need a little BNB for gas.
               </p>
             )}
             {stableInput('You receive on BNB Chain')}

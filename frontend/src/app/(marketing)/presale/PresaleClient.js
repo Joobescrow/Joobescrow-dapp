@@ -19,7 +19,7 @@ import { lockedTotal } from '../../../config/liquidityLock';
 import kolProgram from '../../../config/kolProgram.json';
 import { KOL_STORAGE_KEY, kolPresaleReferrer, activeKolHandle, kolClickValue } from '../../../lib/kolFlag';
 import TokenPicker, { TokenLogo } from '../../../components/TokenPicker';
-import { prepareCardOnramp } from '../../../components/CardOnramp';
+import { prepareCardOnramp, openOnrampLink } from '../../../components/CardOnramp';
 import { CARD_ONRAMP_ENABLED, CARD_ONRAMP_MIN_USD } from '../../../config/cardOnramp';
 import { useCatalog, NATIVE } from '../../../lib/crosschain/sources';
 import { useRouteQuote, useSourceBalance } from '../../../lib/crosschain/hooks';
@@ -442,14 +442,15 @@ export default function PresaleClient() {
   // Carte : thirdweb prepare un lien Transak qui livre des BNB au wallet connecte ; on revient
   // ensuite sur l'onglet Crypto avec BNB choisi (LI.FI echange et appelle buyFor, gas compris).
   const handleCard = async () => {
-    if (!account || !bnbRow?.priceUSD || !(cardUsd >= CARD_ONRAMP_MIN_USD) || cardBusy) return;
+    if (!account || !(cardUsd >= CARD_ONRAMP_MIN_USD) || cardBusy) return;
     setCardBusy(true); setCardError(null);
     const win = window.open('about:blank', '_blank');
     try {
-      const data = await prepareCardOnramp({ receiver: account, usd: cardUsd, bnbPriceUsd: bnbRow.priceUSD });
-      if (win) win.location.href = data.link; else window.location.href = data.link;
+      const data = await prepareCardOnramp({ receiver: account, usd: cardUsd });
+      openOnrampLink(win, data.link);
       setCardOpened(true);
-      setSource(bnbRow);
+      setSource(null);
+      setPaymentToken('USDT');
       setAmount('');
       setPayMethod('crypto');
     } catch {
@@ -956,9 +957,9 @@ export default function PresaleClient() {
                 Powered by Transak · Card fees apply, lower on larger amounts.
               </p>
             )}
-            {!byCard && cardOpened && crossChain && source?.chainId === 56 && (
+            {!byCard && cardOpened && !crossChain && (
               <p className={styles.cardNote}>
-                Card payment opened. Once your BNB arrives (usually a few minutes), click MAX, then Buy JOOB.
+                Card payment opened. Once your USDT arrives (usually a few minutes), click MAX, then buy. You also need a little BNB for gas.
               </p>
             )}
 
@@ -974,7 +975,7 @@ export default function PresaleClient() {
                 </div>
               </>
             ) : byCard ? (
-              <button type="button" onClick={handleCard} disabled={cardBusy || !(cardUsd >= CARD_ONRAMP_MIN_USD) || !bnbRow?.priceUSD} className="btn btn-primary" style={{ width: '100%', padding: '16px' }}>
+              <button type="button" onClick={handleCard} disabled={cardBusy || !(cardUsd >= CARD_ONRAMP_MIN_USD)} className="btn btn-primary" style={{ width: '100%', padding: '16px' }}>
                 {cardBusy ? 'Opening card payment…' : amount === '' ? 'Enter an amount' : `Buy with card · $${cardUsd}`}
               </button>
             ) : !isCorrectNetwork && !crossChain ? (
