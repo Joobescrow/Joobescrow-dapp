@@ -270,7 +270,7 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
 
         <p className="form-hint" style={{ marginTop: 0, marginBottom: '16px' }}>
           {isIn
-            ? (byCard ? `Pay by card, then get ${stable} on your own wallet on BNB Chain, with a little BNB for gas.` : `Receive ${stable} on your own wallet on BNB Chain from BNB, Ethereum, Arbitrum, Base, Polygon, Optimism or Avalanche.`)
+            ? (byCard ? `Your card buys ETH on Base, so you never have to deal with gas fees: one signature turns it into ${stable} on BNB Chain, with gas for your escrow included.` : `Receive ${stable} on your own wallet on BNB Chain from BNB, Ethereum, Arbitrum, Base, Polygon, Optimism or Avalanche.`)
             : `Send ${stable} from your wallet on BNB Chain and receive the token of your choice on another network, on the same wallet.`}
         </p>
 

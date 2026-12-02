@@ -954,7 +954,8 @@ export default function PresaleClient() {
             {byCard && cardError && <div className={`${styles.feedback} ${styles.feedbackErr}`}>{cardError}</div>}
             {byCard && (
               <p className={styles.cardNote}>
-                Powered by Transak · Card fees apply, lower on larger amounts.
+                Your card buys ETH on Base, so you never have to deal with gas fees: one signature turns it into JOOB, network fees included.
+                <span style={{ display: 'block', marginTop: 4 }}>Powered by Transak · Card fees apply, lower on larger amounts.</span>
               </p>
             )}
             {!byCard && cardOpened && crossChain && source?.chainId === cardRow?.chainId && (
