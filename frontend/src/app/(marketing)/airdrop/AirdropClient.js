@@ -5,6 +5,7 @@ import { ethers } from 'ethers';
 import styles from './airdrop.module.css';
 import { SALES_BONUS, REFRESH_LABEL, AIRDROP_BOOSTER } from '../../../config/promo';
 import Link from 'next/link';
+import { LISTING_RULE } from '../../../config/presale';
 import { TELEGRAM_URL, TELEGRAM_CHANNEL_URL } from '../../../config/links';
 
 const fmt = (n) => n.toLocaleString('en-US');
@@ -102,10 +103,14 @@ export default function AirdropClient({ campaigns: frozen }) {
         <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer">Group</a>.{' '}
         We never ask for your seed phrase or ask you to connect a wallet in Telegram.
       </div>
+      {/* Regle du 02/12/2026 : sous le seuil de listing, les airdrops gratuits demarrent 1 mois apres le TGE. */}
+      <div className={styles.tgNotice} role="note">
+        <strong>Vesting start:</strong> if the presale raises less than {LISTING_RULE.threshold.toLocaleString('en-US')} USDT, free airdrops (Zealy, Meme Contest, Pin &amp; Prove) start vesting 1 month after TGE, so the pool and the price can form without immediate selling from free rewards. Buyer bonuses (Fair Share, Flash Weekend) and Airdrop Booster winners follow the presale schedule in all cases.
+      </div>
       {/* Airdrop Booster : recompense multipliee pour les laureats qui achetent dans la presale */}
       <div className={styles.booster} role="note">
         <strong>{AIRDROP_BOOSTER.name}: double your reward.</strong>{' '}
-        Zealy and Meme Contest winners: buy at least {AIRDROP_BOOSTER.minUsd} USDT of JOOB in the presale (in total, until the end of the sale on January 13, 2027) with the wallet listed below, and your reward is multiplied by {AIRDROP_BOOSTER.multiplier}. Search your address to see your status, updated daily at {REFRESH_LABEL}. The extra JOOB come from the Airdrop allocation and follow the same vesting.{' '}
+        Zealy and Meme Contest winners: buy at least {AIRDROP_BOOSTER.minUsd} USDT of JOOB in the presale (in total, until the end of the sale on January 13, 2027) with the wallet listed below, and your reward is multiplied by {AIRDROP_BOOSTER.multiplier}. Search your address to see your status, updated daily at {REFRESH_LABEL}. The extra JOOB come from the Airdrop allocation, and your full reward follows the presale schedule, with no delay.{' '}
         <Link href="/presale?utm_source=site&utm_campaign=airdrop_booster">Go to the presale</Link>
       </div>
       <div className={`glass-panel ${styles.card}`}>
