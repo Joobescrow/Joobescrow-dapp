@@ -19,8 +19,8 @@ import { lockedTotal } from '../../../config/liquidityLock';
 import kolProgram from '../../../config/kolProgram.json';
 import { KOL_STORAGE_KEY, kolPresaleReferrer, activeKolHandle, kolClickValue } from '../../../lib/kolFlag';
 import TokenPicker, { TokenLogo } from '../../../components/TokenPicker';
-import { prepareCardOnramp, openOnrampLink } from '../../../components/CardOnramp';
-import { CARD_ONRAMP_ENABLED, CARD_ONRAMP_MIN_USD } from '../../../config/cardOnramp';
+import { prepareCardOnramp, openOnrampLink, openGasOnramp } from '../../../components/CardOnramp';
+import { CARD_ONRAMP_ENABLED, CARD_ONRAMP_MIN_USD, GAS_ONRAMP_USD } from '../../../config/cardOnramp';
 import { useCatalog, NATIVE } from '../../../lib/crosschain/sources';
 import { useRouteQuote, useSourceBalance } from '../../../lib/crosschain/hooks';
 import { makeLifiClient, quote as lifiQuote, quoteCost, contractCalls, runRoute, progressOf } from '../../../lib/crosschain/lifi';
@@ -301,6 +301,7 @@ export default function PresaleClient() {
   const [cardBusy, setCardBusy] = useState(false);
   const [cardError, setCardError] = useState(null);
   const [cardOpened, setCardOpened] = useState(false);
+  const [gasError, setGasError] = useState(null);
   const [picking, setPicking] = useState(false);
   // Page d'achat en mode application : onglets Purchase / Allocation / Referral / Claim (#allocation, #referral ou #claim ouvre l'onglet).
   const [tab, setTab] = useState('purchase');
@@ -955,6 +956,16 @@ export default function PresaleClient() {
             {byCard && (
               <p className={styles.cardNote}>
                 Powered by Transak · Card fees apply, lower on larger amounts.
+              </p>
+            )}
+            {(byCard || cardOpened) && account && (
+              <p className={styles.cardNote}>
+                <button type="button" className="btn btn-ghost" disabled={!account || !bnbRow?.priceUSD}
+                  onClick={async () => { setGasError(null); if (!(await openGasOnramp({ receiver: account, usd: GAS_ONRAMP_USD, bnbPriceUsd: bnbRow.priceUSD }))) setGasError('BNB purchase is not available right now.'); }}>
+                  Need BNB for gas? Buy ${GAS_ONRAMP_USD} with Coinbase
+                </button>
+                <span style={{ display: 'block', marginTop: 4 }}>Buying JOOB needs a little BNB on BNB Chain. Coinbase account required.</span>
+                {gasError && <span style={{ display: 'block', color: '#f87171' }}>{gasError}</span>}
               </p>
             )}
             {!byCard && cardOpened && !crossChain && (

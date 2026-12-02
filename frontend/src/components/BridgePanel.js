@@ -14,8 +14,8 @@ import { TOPUP_REFUEL_BELOW_BNB, TOPUP_REFUEL_USD } from '../config/crossChainTo
 import { BSC_CHAIN_ID, lifiReadClient, makeLifiClient, progressOf, quoteCost } from '../lib/crosschain/lifi';
 import { useSourceBalance } from '../lib/crosschain/hooks';
 import { NATIVE, useCatalog } from '../lib/crosschain/sources';
-import { prepareCardOnramp, openOnrampLink } from './CardOnramp';
-import { CARD_ONRAMP_ENABLED, CARD_ONRAMP_MIN_USD } from '../config/cardOnramp';
+import { prepareCardOnramp, openOnrampLink, openGasOnramp } from './CardOnramp';
+import { CARD_ONRAMP_ENABLED, CARD_ONRAMP_MIN_USD, GAS_ONRAMP_USD } from '../config/cardOnramp';
 import { bridgeOutQuote, hasRefuel, runTopUp, topUpQuote } from '../lib/crosschain/topup';
 import { isUserRejection, walletErrorMessage } from '../lib/walletErrors';
 import TokenPicker, { TokenLogo } from './TokenPicker';
@@ -60,6 +60,7 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
   const [method, setMethod] = useState('crypto');
   const [cardUsdText, setCardUsdText] = useState('');
   const [cardOpened, setCardOpened] = useState(false);
+  const [gasError, setGasError] = useState(null);
   const isIn = direction === 'in';
 
   // Soldes sur BSC : BNB (gas a ajouter a l'arrivee) et USDT/USDC (montant envoyable en sortie).
@@ -294,6 +295,16 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
               aria-label="Amount to pay by card in USD"
             />
             <p className="form-hint">Powered by Transak · Card fees apply, lower on larger amounts.</p>
+            {bnb !== null && bnb < ethers.parseEther(TOPUP_REFUEL_BELOW_BNB) && (
+              <p className="form-hint">
+                <button type="button" className="form-label-link" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer' }} disabled={!account || !bnbRow?.priceUSD}
+                  onClick={async () => { setGasError(null); if (!(await openGasOnramp({ receiver: account, usd: GAS_ONRAMP_USD, bnbPriceUsd: bnbRow.priceUSD }))) setGasError('BNB purchase is not available right now.'); }}>
+                  Need BNB for gas? Buy ${GAS_ONRAMP_USD} with Coinbase
+                </button>
+                <span style={{ display: 'block' }}>Creating an escrow needs a little BNB on BNB Chain. Coinbase account required.</span>
+                {gasError && <span style={{ display: 'block', color: '#f87171' }}>{gasError}</span>}
+              </p>
+            )}
           </div>
         ) : isIn ? (
           <>
