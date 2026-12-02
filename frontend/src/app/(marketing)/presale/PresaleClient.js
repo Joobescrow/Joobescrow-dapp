@@ -19,7 +19,8 @@ import { lockedTotal } from '../../../config/liquidityLock';
 import kolProgram from '../../../config/kolProgram.json';
 import { KOL_STORAGE_KEY, kolPresaleReferrer, activeKolHandle, kolClickValue } from '../../../lib/kolFlag';
 import TokenPicker, { TokenLogo } from '../../../components/TokenPicker';
-import CardOnramp from '../../../components/CardOnramp';
+import { prepareCardOnramp } from '../../../components/CardOnramp';
+import { CARD_ONRAMP_ENABLED, CARD_ONRAMP_MIN_USD } from '../../../config/cardOnramp';
 import { useCatalog, NATIVE } from '../../../lib/crosschain/sources';
 import { useRouteQuote, useSourceBalance } from '../../../lib/crosschain/hooks';
 import { makeLifiClient, quote as lifiQuote, quoteCost, contractCalls, runRoute, progressOf } from '../../../lib/crosschain/lifi';
@@ -295,6 +296,11 @@ export default function PresaleClient() {
   const [refError, setRefError] = useState(null);
   // Paiement depuis un autre token ou reseau (null = USDT/USDC sur BSC, achat direct).
   const [source, setSource] = useState(null);
+  // Moyen de paiement : crypto (USDT/USDC ou autre token/reseau) ou carte (BNB achete chez Transak).
+  const [payMethod, setPayMethod] = useState('crypto');
+  const [cardBusy, setCardBusy] = useState(false);
+  const [cardError, setCardError] = useState(null);
+  const [cardOpened, setCardOpened] = useState(false);
   const [picking, setPicking] = useState(false);
   // Page d'achat en mode application : onglets Purchase / Allocation / Referral / Claim (#allocation, #referral ou #claim ouvre l'onglet).
   const [tab, setTab] = useState('purchase');
@@ -417,7 +423,8 @@ export default function PresaleClient() {
   const soldOut = isLive && currentPrice > 0n && isSoldOut(config, global, currentPrice);
   const referralLink = account && typeof window !== 'undefined' ? `${window.location.origin}/presale?${REF_PARAM}=${account}` : '';
 
-  const crossChain = !!source && !source.direct;
+  const byCard = CARD_ONRAMP_ENABLED && payMethod === 'card';
+  const crossChain = !byCard && !!source && !source.direct;
   const amountError = useMemo(() => {
     if (amountWei === 0n) return null;
     if (!crossChain && account && amountWei > balance) return `Insufficient ${paymentToken} balance.`;
@@ -428,6 +435,30 @@ export default function PresaleClient() {
   // ── Autre token / reseau : devis LI.FI en direct et solde du token choisi ──
   const catalog = useCatalog();
   const directRow = catalog?.rows.find((r) => r.direct === paymentToken);
+  const bnbRow = catalog?.rows.find((r) => r.chainId === 56 && r.address.toLowerCase() === NATIVE);
+  const cardUsd = Number(amount);
+  const cardTooLow = byCard && amount !== '' && !(cardUsd >= CARD_ONRAMP_MIN_USD);
+
+  // Carte : thirdweb prepare un lien Transak qui livre des BNB au wallet connecte ; on revient
+  // ensuite sur l'onglet Crypto avec BNB choisi (LI.FI echange et appelle buyFor, gas compris).
+  const handleCard = async () => {
+    if (!account || !bnbRow?.priceUSD || !(cardUsd >= CARD_ONRAMP_MIN_USD) || cardBusy) return;
+    setCardBusy(true); setCardError(null);
+    const win = window.open('about:blank', '_blank');
+    try {
+      const data = await prepareCardOnramp({ receiver: account, usd: cardUsd, bnbPriceUsd: bnbRow.priceUSD });
+      if (win) win.location.href = data.link; else window.location.href = data.link;
+      setCardOpened(true);
+      setSource(bnbRow);
+      setAmount('');
+      setPayMethod('crypto');
+    } catch {
+      win?.close();
+      setCardError('Card payment is not available right now. Please try again later, or pay with crypto.');
+    } finally {
+      setCardBusy(false);
+    }
+  };
   const crossParams = crossChain && isLive && !soldOut && amountWei > 0n && !amountError
     ? {
         fromChainId: source.chainId,
@@ -478,7 +509,7 @@ export default function PresaleClient() {
   useEffect(() => { isCorrectNetworkRef.current = isCorrectNetwork; }, [isCorrectNetwork]);
   const { open: walletModalOpen } = useAppKitState();
   // Montant valide sur une vente ouverte : on peut memoriser l'intention d'achat.
-  const canQueueBuy = isLive && !soldOut && amountWei > 0n && !amountError;
+  const canQueueBuy = !byCard && isLive && !soldOut && amountWei > 0n && !amountError;
 
   const switchThenBuy = async () => {
     switchAsked.current = true;
@@ -531,6 +562,7 @@ export default function PresaleClient() {
 
   const handleBuy = async (e) => {
     e.preventDefault();
+    if (byCard) { await handleCard(); return; }
     setTxError(null); setSuccessMsg(null);
     if (crossChain) { await handleCrossBuy(); return; }
     if (!account || !provider) { startConnect(); return; }
@@ -741,10 +773,24 @@ export default function PresaleClient() {
             </div>
           )}
 
+          {/* Moyen de paiement : deux onglets distincts */}
+          {CARD_ONRAMP_ENABLED && isLive && !soldOut && (
+            <div className={styles.payMethods} role="tablist" aria-label="Payment method">
+              {[['crypto', 'Buy with Crypto'], ['card', 'Buy with Card']].map(([id, label]) => (
+                <button key={id} type="button" role="tab" aria-selected={payMethod === id}
+                  className={`${styles.payMethod} ${payMethod === id ? styles.payMethodActive : ''}`}
+                  onClick={() => { setPayMethod(id); setCardError(null); if (status !== 'loading') { setStatus('idle'); setTxError(null); } }}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Amount and Currency Selection */}
           <div className={styles.formSection}>
             <div className={styles.fieldLabelRow}>
-              <span>{crossChain ? 'Sell ($)' : 'Sell'}</span>
+              <span>{byCard ? 'You pay by card ($)' : crossChain ? 'Sell ($)' : 'Sell'}</span>
+              {byCard ? <span className={styles.balanceRow}>Minimum ${CARD_ONRAMP_MIN_USD}</span> : (
               <span className={styles.balanceRow}>
                 Balance: {!account ? '—'
                   : crossChain ? (sourceBalance !== undefined ? `${fmtNum(Number(ethers.formatUnits(sourceBalance, source.decimals)), 4)} ${source.symbol}` : '…')
@@ -757,10 +803,19 @@ export default function PresaleClient() {
                   }}>MAX</button>
                 )}
               </span>
+              )}
             </div>
 
             {/* Le bouton du token ouvre le choix du token et du reseau */}
             <div className={styles.inputGroup}>
+              {byCard ? (
+                <div className={styles.tokenBtnWrap}>
+                  <span className={styles.tokenBtn} style={{ cursor: 'default' }}>
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A3E635" strokeWidth="1.8"><rect x="2.5" y="5" width="19" height="14" rx="2.5" /><path d="M2.5 10h19M6.5 15h4" /></svg>
+                    <span>USD</span>
+                  </span>
+                </div>
+              ) : (
               <div className={styles.tokenBtnWrap}>
                 <button type="button" onClick={() => setPicking(true)} aria-label="Change token or network" className={styles.tokenBtn}>
                   <TokenLogo src={crossChain ? source.logoURI : directRow?.logoURI ?? `/logos/${paymentToken.toLowerCase()}.svg`}
@@ -770,6 +825,7 @@ export default function PresaleClient() {
                 </button>
                 <span role="tooltip" className={styles.tokenTip}>Change token or network</span>
               </div>
+              )}
               <input
                 type="number"
                 inputMode="decimal"
@@ -892,18 +948,19 @@ export default function PresaleClient() {
               {refError && <div style={{ color: '#f87171', fontSize: '0.76rem', marginTop: '4px' }}>{refError}</div>}
             </details>
 
-            {isLive && !soldOut && (
-              <CardOnramp
-                account={account}
-                bnbRow={catalog?.rows.find((r) => r.chainId === 56 && r.address.toLowerCase() === NATIVE)}
-                onPayWithBnb={pickSource}
-                className={styles.bonusDetails}
-                inputRowClass={styles.refInputRow}
-                inputClass={styles.refInput}
-              />
+            {!byCard && amountError && <div className={`${styles.feedback} ${styles.feedbackErr}`}>{amountError}</div>}
+            {byCard && cardTooLow && <div className={`${styles.feedback} ${styles.feedbackErr}`}>Minimum ${CARD_ONRAMP_MIN_USD} by card.</div>}
+            {byCard && cardError && <div className={`${styles.feedback} ${styles.feedbackErr}`}>{cardError}</div>}
+            {byCard && (
+              <p className={styles.cardNote}>
+                Pay by card with Transak: BNB is sent straight to your wallet{account ? ` (${shortAddr(account)})` : ''}. Then buy JOOB with it in one signature, gas included. Card fees are lower on larger amounts. Identity check may be required.
+              </p>
             )}
-
-            {amountError && <div className={`${styles.feedback} ${styles.feedbackErr}`}>{amountError}</div>}
+            {!byCard && cardOpened && crossChain && source?.chainId === 56 && (
+              <p className={styles.cardNote}>
+                Card payment opened. Once your BNB arrives (usually a few minutes), click MAX, then Buy JOOB.
+              </p>
+            )}
 
             {/* Action Button */}
             {!account ? (
@@ -916,6 +973,10 @@ export default function PresaleClient() {
                   Email, Google or 700+ wallets via Reown
                 </div>
               </>
+            ) : byCard ? (
+              <button type="button" onClick={handleCard} disabled={cardBusy || !(cardUsd >= CARD_ONRAMP_MIN_USD) || !bnbRow?.priceUSD} className="btn btn-primary" style={{ width: '100%', padding: '16px' }}>
+                {cardBusy ? 'Opening card payment…' : amount === '' ? 'Enter an amount' : `Buy with card · $${cardUsd}`}
+              </button>
             ) : !isCorrectNetwork && !crossChain ? (
               <button type={canQueueBuy ? 'submit' : 'button'} onClick={canQueueBuy ? undefined : doSwitch} disabled={pendingBuy || status === 'loading'} className="btn btn-primary" style={{ width: '100%', padding: '16px' }}>
                 {pendingBuy ? 'Switch network in your wallet…' : canQueueBuy ? 'Switch to BNB Smart Chain & Buy' : 'Switch to BNB Smart Chain'}
