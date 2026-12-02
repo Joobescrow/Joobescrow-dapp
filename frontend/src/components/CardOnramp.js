@@ -1,11 +1,14 @@
 'use client';
 
 // Achat par carte via thirdweb Bridge, livre au wallet connecte (presale et escrow) :
-// USDT BEP20 par Transak (Transak via thirdweb ne livre que de l'USDT). Pas de Coinbase :
-// compte Coinbase obligatoire hors Etats-Unis, refuse par l'utilisateur le 02/12/2026.
+// ETH natif sur Base par Transak (livre directement, meme cout que l'USDT BEP20, ~9,7 % a 50 $).
+// Sur BNB Chain, Transak ne livre que de l'USDT : sans BNB, l'acheteur ne pouvait pas payer le gas.
+// Avec l'ETH sur Base, une seule signature : la carte d'achat presale (LI.FI -> buyFor) ou le bridge
+// (USDT + un peu de BNB pour le gas) paient le gas en ETH sur Base. Pas de Coinbase (compte obligatoire).
 import { THIRDWEB_CLIENT_ID, CARD_ONRAMP_PROVIDER } from '../config/cardOnramp';
 
-const USDT_BSC = '0x55d398326f99059fF775485246999027B3197955';
+export const CARD_CHAIN_ID = 8453; // Base
+const NATIVE_ETH = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE';
 
 // Transak refuse le lien (Access Denied, T-INF-110) quand le navigateur envoie joobescrow.com
 // comme provenance. La fenetre ouverte au clic (pas de blocage pop-up) recoit une page minimale
@@ -34,8 +37,11 @@ async function prepare(body) {
   return json.data;
 }
 
-// USDT sur BNB Chain, montant en USD (1 USDT ~ 1 USD).
-export function prepareCardOnramp({ receiver, usd }) {
-  const wei = BigInt(Math.floor(usd * 100)) * 10n ** 16n;
-  return prepare({ onramp: CARD_ONRAMP_PROVIDER, chainId: 56, tokenAddress: USDT_BSC, receiver, amount: wei.toString() });
+// ETH sur Base pour `usd` dollars (cours fourni par le catalogue LI.FI).
+export function prepareCardOnramp({ receiver, usd, ethPriceUsd }) {
+  const wei = BigInt(Math.floor((usd / ethPriceUsd) * 1e9)) * 10n ** 9n;
+  return prepare({ onramp: CARD_ONRAMP_PROVIDER, chainId: CARD_CHAIN_ID, tokenAddress: NATIVE_ETH, receiver, amount: wei.toString() });
 }
+
+// Ligne du catalogue LI.FI pour l'ETH natif sur Base.
+export const isCardRow = (r) => r.chainId === CARD_CHAIN_ID && /^0x0{40}$/i.test(r.address);

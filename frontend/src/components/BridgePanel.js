@@ -14,7 +14,7 @@ import { TOPUP_REFUEL_BELOW_BNB, TOPUP_REFUEL_USD } from '../config/crossChainTo
 import { BSC_CHAIN_ID, lifiReadClient, makeLifiClient, progressOf, quoteCost } from '../lib/crosschain/lifi';
 import { useSourceBalance } from '../lib/crosschain/hooks';
 import { NATIVE, useCatalog } from '../lib/crosschain/sources';
-import { prepareCardOnramp, openOnrampLink } from './CardOnramp';
+import { prepareCardOnramp, openOnrampLink, isCardRow } from './CardOnramp';
 import { CARD_ONRAMP_ENABLED, CARD_ONRAMP_MIN_USD } from '../config/cardOnramp';
 import { bridgeOutQuote, hasRefuel, runTopUp, topUpQuote } from '../lib/crosschain/topup';
 import { isUserRejection, walletErrorMessage } from '../lib/walletErrors';
@@ -130,14 +130,16 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
 
   const byCard = CARD_ONRAMP_ENABLED && isIn && method === 'card';
   const cardUsd = Number(cardUsdText);
+  const cardRow = catalog?.rows.find(isCardRow);
   const handleCard = async () => {
-    if (!account || !(cardUsd >= CARD_ONRAMP_MIN_USD)) return;
+    if (!account || !cardRow?.priceUSD || !(cardUsd >= CARD_ONRAMP_MIN_USD)) return;
     setBusy('Opening card payment…'); setError('');
     const win = window.open('about:blank', '_blank');
     try {
-      const data = await prepareCardOnramp({ receiver: account, usd: cardUsd });
+      const data = await prepareCardOnramp({ receiver: account, usd: cardUsd, ethPriceUsd: cardRow.priceUSD });
       openOnrampLink(win, data.link);
       setCardOpened(true);
+      setOther(cardRow);
       setAmount('');
       setMethod('crypto');
     } catch {
@@ -297,9 +299,9 @@ export default function BridgePanel({ initialDirection = 'in', lockDirection = f
           </div>
         ) : isIn ? (
           <>
-            {cardOpened && (
+            {cardOpened && other?.chainId === cardRow?.chainId && (
               <p className="form-hint" style={{ color: '#a3e635' }}>
-                Card payment opened. USDT arrives on your wallet on BNB Chain in a few minutes: then create your escrow with "Pay someone". You also need a little BNB for gas.
+                Card payment opened. Your ETH on Base arrives in a few minutes: then click MAX and get {stable}, with a little BNB for gas included.
               </p>
             )}
             {stableInput('You receive on BNB Chain')}

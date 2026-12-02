@@ -19,7 +19,7 @@ import { lockedTotal } from '../../../config/liquidityLock';
 import kolProgram from '../../../config/kolProgram.json';
 import { KOL_STORAGE_KEY, kolPresaleReferrer, activeKolHandle, kolClickValue } from '../../../lib/kolFlag';
 import TokenPicker, { TokenLogo } from '../../../components/TokenPicker';
-import { prepareCardOnramp, openOnrampLink } from '../../../components/CardOnramp';
+import { prepareCardOnramp, openOnrampLink, isCardRow } from '../../../components/CardOnramp';
 import { CARD_ONRAMP_ENABLED, CARD_ONRAMP_MIN_USD } from '../../../config/cardOnramp';
 import { useCatalog, NATIVE } from '../../../lib/crosschain/sources';
 import { useRouteQuote, useSourceBalance } from '../../../lib/crosschain/hooks';
@@ -436,21 +436,21 @@ export default function PresaleClient() {
   const catalog = useCatalog();
   const directRow = catalog?.rows.find((r) => r.direct === paymentToken);
   const bnbRow = catalog?.rows.find((r) => r.chainId === 56 && r.address.toLowerCase() === NATIVE);
+  const cardRow = catalog?.rows.find(isCardRow);
   const cardUsd = Number(amount);
   const cardTooLow = byCard && amount !== '' && !(cardUsd >= CARD_ONRAMP_MIN_USD);
 
   // Carte : thirdweb prepare un lien Transak qui livre des BNB au wallet connecte ; on revient
   // ensuite sur l'onglet Crypto avec BNB choisi (LI.FI echange et appelle buyFor, gas compris).
   const handleCard = async () => {
-    if (!account || !(cardUsd >= CARD_ONRAMP_MIN_USD) || cardBusy) return;
+    if (!account || !cardRow?.priceUSD || !(cardUsd >= CARD_ONRAMP_MIN_USD) || cardBusy) return;
     setCardBusy(true); setCardError(null);
     const win = window.open('about:blank', '_blank');
     try {
-      const data = await prepareCardOnramp({ receiver: account, usd: cardUsd });
+      const data = await prepareCardOnramp({ receiver: account, usd: cardUsd, ethPriceUsd: cardRow.priceUSD });
       openOnrampLink(win, data.link);
       setCardOpened(true);
-      setSource(null);
-      setPaymentToken('USDT');
+      setSource(cardRow);
       setAmount('');
       setPayMethod('crypto');
     } catch {
@@ -957,9 +957,9 @@ export default function PresaleClient() {
                 Powered by Transak · Card fees apply, lower on larger amounts.
               </p>
             )}
-            {!byCard && cardOpened && !crossChain && (
+            {!byCard && cardOpened && crossChain && source?.chainId === cardRow?.chainId && (
               <p className={styles.cardNote}>
-                Card payment opened. Once your USDT arrives (usually a few minutes), click MAX, then buy. You also need a little BNB for gas.
+                Card payment opened. Your ETH on Base arrives in a few minutes: then click MAX and Buy JOOB. One signature, gas included.
               </p>
             )}
 

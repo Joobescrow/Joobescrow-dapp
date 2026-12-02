@@ -3,7 +3,7 @@
 import { BSCN_ARTICLE_URL, TELEGRAM_BOT_URL, PUBLIC_API_URL } from './links';
 
 export const SHIPPED = [
-  { date: '2026-12-02', title: 'Buy USDT with a card', desc: 'No crypto yet? Buy USDT on BNB Chain with a card, sent straight to your own wallet (card payment by Transak, via thirdweb, from $10). Then lock it in an escrow or buy JOOB. A little BNB is needed for gas.', href: '/bridge', cta: 'Open the bridge' },
+  { date: '2026-12-02', title: 'Pay by card', desc: 'No crypto yet? Pay by card from $10 (Transak, via thirdweb): ETH on Base is sent straight to your own wallet. Then buy JOOB, or get USDT for your escrow, in one signature with gas included.', href: '/bridge', cta: 'Open the bridge' },
   { date: '2026-12-01', title: 'Bridge in and out of BNB Chain', desc: 'Bring USDT or USDC to BNB Chain from Ethereum, Arbitrum, Base, Polygon, Optimism or Avalanche, or send them out to the token and network of your choice. Same wallet, nothing held by JoobEscrow, routes by LI.FI. A little BNB for gas is added when your wallet has none.', href: '/bridge', cta: 'Open the bridge' },
   { date: '2026-11-23', title: 'Sign in with email or Google', desc: 'Start an escrow without installing a wallet: sign in with your email or Google account, no seed phrase to write down. Wallets still work as before.', href: '/app', cta: 'Open the app' },
   { date: '2026-11-23', title: 'Install JoobEscrow on your phone', desc: 'Add JoobEscrow to your home screen from your browser and open the app like any other app.', href: '/app', cta: 'Open the app' },
