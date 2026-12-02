@@ -19,6 +19,7 @@ import { lockedTotal } from '../../../config/liquidityLock';
 import kolProgram from '../../../config/kolProgram.json';
 import { KOL_STORAGE_KEY, kolPresaleReferrer, activeKolHandle, kolClickValue } from '../../../lib/kolFlag';
 import TokenPicker, { TokenLogo } from '../../../components/TokenPicker';
+import CardOnramp from '../../../components/CardOnramp';
 import { useCatalog, NATIVE } from '../../../lib/crosschain/sources';
 import { useRouteQuote, useSourceBalance } from '../../../lib/crosschain/hooks';
 import { makeLifiClient, quote as lifiQuote, quoteCost, contractCalls, runRoute, progressOf } from '../../../lib/crosschain/lifi';
@@ -890,6 +891,17 @@ export default function PresaleClient() {
               </div>
               {refError && <div style={{ color: '#f87171', fontSize: '0.76rem', marginTop: '4px' }}>{refError}</div>}
             </details>
+
+            {isLive && !soldOut && (
+              <CardOnramp
+                account={account}
+                bnbRow={catalog?.rows.find((r) => r.chainId === 56 && r.address.toLowerCase() === NATIVE)}
+                onPayWithBnb={pickSource}
+                className={styles.bonusDetails}
+                inputRowClass={styles.refInputRow}
+                inputClass={styles.refInput}
+              />
+            )}
 
             {amountError && <div className={`${styles.feedback} ${styles.feedbackErr}`}>{amountError}</div>}
 
