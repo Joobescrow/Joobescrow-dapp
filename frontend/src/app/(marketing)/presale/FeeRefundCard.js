@@ -1,32 +1,39 @@
 'use client';
 
 // Bloc « remboursement des frais » de la presale (03/12/2026, retours experts) : la seule utilite du JOOB deja en ligne.
-// Boutons par palier (montant d'achat au prix courant) + calculateur : volume mensuel -> frais rendus par an.
+// Boutons par palier (montant d'achat au prix courant) + calculateur : montant d'un deal x deals par mois -> frais payes -> frais rendus par an.
 // Aucun prix futur ni rendement : seulement les frais d'escrow rendus, en USDT, selon la grille config/joobDiscounts.js.
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { ethers } from 'ethers';
 import styles from './presale.module.css';
 import { JOOB_DISCOUNT_TIERS } from '../../../config/joobDiscounts';
-import { FEE_TIERS } from '../../../config/feeTiers';
+import { FEE_TIERS, FEE_MAX_USD } from '../../../config/feeTiers';
 import { funnel, FUNNEL } from '../../../lib/funnel';
 
-const DEFAULT_MONTHLY_USD = 2000;
-// Liste deroulante sombre : sans ca, Windows affiche les options en blanc sur blanc.
-const OPTION_STYLE = { background: '#0b1218', color: '#fff' };
+// Calculateur en 2 questions simples (03/12, « je ne comprends pas » sur la version volume + tranche) :
+// montant d'un deal habituel (la tranche de frais en decoule) et nombre de deals par mois.
+const DEFAULT_DEAL_USD = 500;
+const DEFAULT_DEALS_PER_MONTH = 4;
 const fmt = (n, max = 0) => n.toLocaleString('en-US', { maximumFractionDigits: max });
-const feeLabel = (t) => (t.maxUsdExclusive == null
-  ? `$${fmt(t.minUsd)} and more (${t.bps / 100}% fee)`
-  : t.minUsd <= 1 ? `Under $${fmt(t.maxUsdExclusive)} (${t.bps / 100}% fee)` : `$${fmt(t.minUsd)} to $${fmt(t.maxUsdExclusive - 0.01, 2)} (${t.bps / 100}% fee)`);
+const feeTierFor = (usd) => (usd > FEE_MAX_USD ? null : FEE_TIERS.find((t) => usd >= t.minUsd && (t.maxUsdExclusive == null || usd < t.maxUsdExclusive)) || null);
+const INPUT_STYLE = {
+  display: 'block', width: '100%', marginTop: 4, padding: '8px 10px', textAlign: 'left', fontSize: '0.95rem',
+  border: '1px solid rgba(255,255,255,0.18)', borderRadius: 8, background: 'rgba(0,0,0,0.25)', color: '#fff',
+};
 
 export default function FeeRefundCard({ currentPrice, pd, canBuy, onPick }) {
-  const [monthly, setMonthly] = useState(String(DEFAULT_MONTHLY_USD));
-  const [feeTierIdx, setFeeTierIdx] = useState(0);
+  const [dealUsd, setDealUsd] = useState(String(DEFAULT_DEAL_USD));
+  const [dealsPerMonth, setDealsPerMonth] = useState(String(DEFAULT_DEALS_PER_MONTH));
   const calcTracked = useRef(false);
 
   const price = currentPrice ? Number(ethers.formatUnits(currentPrice, pd)) : 0;
-  const vol = Math.max(0, Number(monthly) || 0);
-  const feeRate = FEE_TIERS[feeTierIdx].bps / 10000;
+  const deal = Math.max(0, Number(dealUsd) || 0);
+  const count = Math.max(0, Number(dealsPerMonth) || 0);
+  const feeTier = feeTierFor(deal);
+  const feeRate = feeTier ? feeTier.bps / 10000 : 0;
+  const feePerDeal = deal * feeRate;
+  const monthlyFees = feePerDeal * count;
   const markCalc = () => {
     if (!calcTracked.current) { calcTracked.current = true; funnel(FUNNEL.PRESALE_CALC); }
   };
@@ -65,29 +72,37 @@ export default function FeeRefundCard({ currentPrice, pd, canBuy, onPick }) {
 
       <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ color: '#fff', fontWeight: 700, fontSize: '0.92rem' }}>How much would you get back?</div>
-        <label style={{ color: '#94a3b8', fontSize: '0.8rem' }}>
-          Your deals per month, in USD
-          <input
-            type="number" min="0" step="100" value={monthly}
-            onChange={(e) => { setMonthly(e.target.value); markCalc(); }}
-            className={styles.inputField}
-            style={{ display: 'block', width: '100%', marginTop: 4, padding: '8px 10px', textAlign: 'left', fontSize: '0.95rem' }}
-          />
-        </label>
-        <label style={{ color: '#94a3b8', fontSize: '0.8rem' }}>
-          Typical deal size
-          <select
-            value={feeTierIdx}
-            onChange={(e) => { setFeeTierIdx(Number(e.target.value)); markCalc(); }}
-            className={styles.inputField}
-            style={{ display: 'block', width: '100%', marginTop: 4, padding: '8px 10px', textAlign: 'left', fontSize: '0.95rem', colorScheme: 'dark', background: '#0b1218', color: '#fff' }}
-          >
-            {FEE_TIERS.map((t, i) => <option key={t.bps} value={i} style={OPTION_STYLE}>{feeLabel(t)}</option>)}
-          </select>
-        </label>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <label style={{ color: '#94a3b8', fontSize: '0.8rem' }}>
+            1. Amount of one deal (USD)
+            <input
+              type="number" min="1" max="100000" step="50" value={dealUsd}
+              onChange={(e) => { setDealUsd(e.target.value); markCalc(); }}
+              style={INPUT_STYLE}
+            />
+          </label>
+          <label style={{ color: '#94a3b8', fontSize: '0.8rem' }}>
+            2. Deals per month
+            <input
+              type="number" min="0" step="1" value={dealsPerMonth}
+              onChange={(e) => { setDealsPerMonth(e.target.value); markCalc(); }}
+              style={INPUT_STYLE}
+            />
+          </label>
+        </div>
+        <div style={{ fontSize: '0.84rem', color: '#cbd5e1', lineHeight: 1.5, background: 'rgba(255,255,255,0.04)', borderRadius: 8, padding: '8px 10px' }}>
+          {feeTier && deal >= 1 ? (
+            <>
+              Fee on a ${fmt(deal, 2)} deal: <strong style={{ color: '#fff' }}>{feeTier.bps / 100}%</strong> = {fmt(feePerDeal, 2)} USDT.
+              <br />
+              Your fees today: <strong style={{ color: '#fff' }}>{fmt(monthlyFees, 2)} USDT per month</strong>.
+            </>
+          ) : 'Enter a deal amount between $1 and $100,000.'}
+        </div>
+        <div style={{ color: '#94a3b8', fontSize: '0.8rem' }}>With JOOB, you get back:</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {JOOB_DISCOUNT_TIERS.map((t) => {
-            const perYear = vol * 12 * feeRate * (t.pct / 100);
+            const perYear = monthlyFees * 12 * (t.pct / 100);
             const cost = price > 0 ? t.minJoob * price : 0;
             const coveredAfter = feeRate > 0 ? cost / (feeRate * (t.pct / 100)) : 0;
             return (
@@ -95,7 +110,7 @@ export default function FeeRefundCard({ currentPrice, pd, canBuy, onPick }) {
                 <span>{fmt(t.minJoob)} JOOB</span>
                 <span style={{ textAlign: 'right' }}>
                   <strong style={{ color: '#a3e635' }}>{fmt(perYear, 2)} USDT back per year</strong>
-                  {cost > 0 && <span style={{ display: 'block', color: '#94a3b8', fontSize: '0.75rem' }}>covers the purchase after ${fmt(coveredAfter)} of deals</span>}
+                  {cost > 0 && <span style={{ display: 'block', color: '#94a3b8', fontSize: '0.75rem' }}>pays for itself after ${fmt(coveredAfter)} of deals</span>}
                 </span>
               </div>
             );
