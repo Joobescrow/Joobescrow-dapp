@@ -765,7 +765,7 @@ export default function PresaleClient() {
       </div>
 
       {/* ── Onglet Purchase : carte d'achat + etat de la vente ───── */}
-      <div className={styles.presaleGrid} style={tab === 'purchase' ? undefined : { display: 'none' }}>
+      <div className={styles.presaleGrid} style={tab === 'purchase' ? { marginBottom: 20 } : { display: 'none' }}>
         {/* Left: Glass Buy Card */}
         <form ref={buyFormRef} onSubmit={handleBuy} className={styles.glassBuyCard}>
           <div className={styles.cardHeader}>
@@ -1082,22 +1082,25 @@ export default function PresaleClient() {
 
           </div>
 
-          {/* Fin de vente, vesting, pool et invendus : ce qui est deja publie, regroupe pres du bouton Buy. */}
-          <LaunchCard endTime={global.endTime} tgeBps={config.tgeBps} vestingDuration={config.vestingDuration} />
-
-          {/* Remboursement des frais pour les detenteurs de JOOB : paliers cliquables + calculateur. */}
-          <FeeRefundCard
-            currentPrice={currentPrice}
-            pd={pd}
-            canBuy={isLive && !soldOut}
-            onPick={(usd) => {
-              setAmount(usd);
-              if (status !== 'loading') { setStatus('idle'); setTxError(null); }
-              buyFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }}
-          />
-
         </aside>
+      </div>
+
+      {/* Sous la carte d'achat, cote a cote (2 colonnes, une seule sur mobile) : lancement et remboursement des frais. */}
+      <div className={styles.presaleGrid} style={tab === 'purchase' ? { alignItems: 'start' } : { display: 'none' }}>
+        {/* Fin de vente, vesting, pool et invendus : ce qui est deja publie, regroupe pres du bouton Buy. */}
+        <LaunchCard endTime={global.endTime} tgeBps={config.tgeBps} vestingDuration={config.vestingDuration} />
+
+        {/* Remboursement des frais pour les detenteurs de JOOB : paliers cliquables + calculateur. */}
+        <FeeRefundCard
+          currentPrice={currentPrice}
+          pd={pd}
+          canBuy={isLive && !soldOut}
+          onPick={(usd) => {
+            setAmount(usd);
+            if (status !== 'loading') { setStatus('idle'); setTxError(null); }
+            buyFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }}
+        />
       </div>
 
       {/* ── Onglet Allocation : recherche par adresse, sans connexion ── */}
