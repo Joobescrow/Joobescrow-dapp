@@ -90,30 +90,29 @@ export default function FeeRefundCard({ currentPrice, pd, canBuy, onPick }) {
             />
           </label>
         </div>
-        <div style={{ fontSize: '0.84rem', color: '#cbd5e1', lineHeight: 1.5, background: 'rgba(255,255,255,0.04)', borderRadius: 8, padding: '8px 10px' }}>
-          {feeTier && deal >= 1 ? (
-            <>
-              Fee on a ${fmt(deal, 2)} deal: <strong style={{ color: '#fff' }}>{feeTier.bps / 100}%</strong> = {fmt(feePerDeal, 2)} USDT.
-              <br />
-              Your fees today: <strong style={{ color: '#fff' }}>{fmt(monthlyFees, 2)} USDT per month</strong>.
-            </>
-          ) : 'Enter a deal amount between $1 and $100,000.'}
+        <div style={{ fontSize: '0.84rem', color: '#cbd5e1' }}>
+          {feeTier && deal >= 1
+            ? <>Your fees: <strong style={{ color: '#fff' }}>{fmt(monthlyFees, 2)} USDT per month</strong> ({feeTier.bps / 100}% per deal)</>
+            : 'Enter a deal amount between $1 and $100,000.'}
         </div>
-        <div style={{ color: '#94a3b8', fontSize: '0.8rem' }}>With JOOB, you get back:</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {/* Tableau simple : achat | frais rendus par an | breakeven en mois (03/12, demande utilisateur). */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', fontSize: '0.82rem', borderRadius: 8, overflow: 'hidden', border: '1px solid rgba(255,255,255,0.08)' }}>
+          {['You buy', 'Back per year', 'Breakeven'].map((h, i) => (
+            <div key={h} style={{ padding: '6px 10px', color: '#94a3b8', fontSize: '0.75rem', background: 'rgba(255,255,255,0.04)', textAlign: i ? 'right' : 'left' }}>{h}</div>
+          ))}
           {JOOB_DISCOUNT_TIERS.map((t) => {
-            const perYear = monthlyFees * 12 * (t.pct / 100);
-            const cost = price > 0 ? t.minJoob * price : 0;
-            const coveredAfter = feeRate > 0 ? cost / (feeRate * (t.pct / 100)) : 0;
-            return (
-              <div key={t.minJoob} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: '0.82rem', color: '#cbd5e1' }}>
-                <span>{fmt(t.minJoob)} JOOB</span>
-                <span style={{ textAlign: 'right' }}>
-                  <strong style={{ color: '#a3e635' }}>{fmt(perYear, 2)} USDT back per year</strong>
-                  {cost > 0 && <span style={{ display: 'block', color: '#94a3b8', fontSize: '0.75rem' }}>pays for itself after ${fmt(coveredAfter)} of deals</span>}
-                </span>
-              </div>
-            );
+            const perMonthBack = monthlyFees * (t.pct / 100);
+            const cost = price > 0 ? Math.ceil(t.minJoob * price * 100) / 100 : 0;
+            const months = perMonthBack > 0 && cost > 0 ? Math.ceil(cost / perMonthBack) : null;
+            const cell = { padding: '8px 10px', borderTop: '1px solid rgba(255,255,255,0.06)' };
+            return [
+              <div key={`a${t.minJoob}`} style={cell}>
+                <strong style={{ color: '#fff' }}>{cost > 0 ? `${fmt(cost, 2)} USDT` : `${fmt(t.minJoob)} JOOB`}</strong>
+                <span style={{ display: 'block', color: '#94a3b8', fontSize: '0.72rem' }}>{fmt(t.minJoob)} JOOB, {t.pct}% back</span>
+              </div>,
+              <div key={`b${t.minJoob}`} style={{ ...cell, textAlign: 'right', color: '#a3e635', fontWeight: 700 }}>{fmt(perMonthBack * 12, 2)} USDT</div>,
+              <div key={`c${t.minJoob}`} style={{ ...cell, textAlign: 'right', color: '#fff', fontWeight: 700 }}>{months == null ? '-' : `${fmt(months)} month${months > 1 ? 's' : ''}`}</div>,
+            ];
           })}
         </div>
       </div>
