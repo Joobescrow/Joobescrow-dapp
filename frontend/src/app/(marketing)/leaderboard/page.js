@@ -4,7 +4,7 @@ import LeaderboardClient from './LeaderboardClient';
 
 export const metadata = {
   title: 'Presale Leaderboard | JoobEscrow',
-  description: 'JOOB presale leaderboards read from the blockchain: Top Buyers of the week with the live USDT prize pool, top referral links and all-time buyers.',
+  description: 'JOOB presale leaderboards read from the blockchain: top buyers, top referral links and all-time buyers.',
   alternates: { canonical: '/leaderboard' },
 };
 

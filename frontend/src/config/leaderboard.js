@@ -15,6 +15,9 @@ export const TOP_BUYERS = {
   topN: 3,
   prorataFromWeek: 5, // depuis la semaine 5 : cagnotte partagee au prorata des achats du top 3
   splitBps: [5000, 3000, 2000], // avant la semaine 5
+  // Programme arrete le 03/12/2026 (decision du fondateur) : la semaine en cours se fige a cette heure,
+  // resultats honores tels quels. Laisser null pour un programme actif.
+  endedAt: '2026-12-03T19:00:00Z',
 };
 
 // Classement des liens de parrainage (volume presale apporte par referrer).
@@ -24,7 +27,7 @@ export const REFERRERS = {
     {
       name: 'Pin & Prove',
       start: '2026-11-28T00:00:00Z',
-      end: '2026-12-07T14:00:00Z',
+      end: '2026-12-03T19:00:00Z', // arrete le 03/12/2026 (prevu le 07/12 14:00 UTC), resultats honores a cette heure
       minPurchaseUsd: 10, // achats plus petits ignores
       minUsdForUsdtPrize: 25,
       prizes: ['20 USDT + 3,500 JOOB', '15 USDT + 2,500 JOOB', '10 USDT + 1,500 JOOB'],

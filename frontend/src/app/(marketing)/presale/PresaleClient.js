@@ -1048,7 +1048,7 @@ export default function PresaleClient() {
                 </div>
                 <div className={styles.targetText}>
                   <Link href="/leaderboard" style={{ color: '#a3e635', fontWeight: 700 }}>
-                    {board
+                    {board && !board.week.ended
                       ? `Top Buyers week ${board.week.number}: ${fmtNum(board.week.pool, 2)} USDT prize pool, ends in ${leftLabel(board.week.end - Number(now))} →`
                       : 'Leaderboard: top buyers and top referrers →'}
                   </Link>
@@ -1155,8 +1155,9 @@ export default function PresaleClient() {
               </h2>
               {board.referrers.contest && (
                 <p className={styles.referralSub}>
-                  Top 3 links by presale volume brought, until {new Date(board.referrers.contest.end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })} at 14:00 UTC:
-                  {' '}{board.referrers.contest.prizes.join(' / ')}.
+                  {board.referrers.contest.ended
+                    ? 'Contest closed. Results at closing time are honored and announced in our Telegram group.'
+                    : <>Top 3 links by presale volume brought, until {new Date(board.referrers.contest.end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })} at {new Date(board.referrers.contest.end).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })} UTC:{' '}{board.referrers.contest.prizes.join(' / ')}.</>}
                 </p>
               )}
               {board.referrers.rows.length ? (

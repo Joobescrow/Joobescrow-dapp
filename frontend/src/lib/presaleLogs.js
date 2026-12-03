@@ -140,9 +140,13 @@ export async function leaderboard(p, cfg, nowSec = Math.floor(Date.now() / 1000)
   // Semaine Top Buyers en cours
   const WEEK = 7 * 86400;
   const anchor = Date.parse(TOP_BUYERS.anchor) / 1000;
-  const k = Math.max(0, Math.floor((nowSec - anchor) / WEEK));
+  // Programme arrete (endedAt) : la derniere semaine est figee a l'heure d'arret.
+  const endedAt = TOP_BUYERS.endedAt ? Date.parse(TOP_BUYERS.endedAt) / 1000 : null;
+  const weekEnded = endedAt != null && nowSec >= endedAt;
+  const refSec = weekEnded ? endedAt - 1 : nowSec;
+  const k = Math.max(0, Math.floor((refSec - anchor) / WEEK));
   const wStart = anchor + k * WEEK;
-  const wEnd = wStart + WEEK;
+  const wEnd = weekEnded ? Math.min(wStart + WEEK, endedAt) : wStart + WEEK;
   const weekNumber = TOP_BUYERS.firstWeek + k;
   const inWeek = notTeam.filter((b) => b.time >= wStart && b.time < wEnd);
   const weekVolume = inWeek.reduce((s, b) => s + b.usd, 0);
@@ -167,7 +171,7 @@ export async function leaderboard(p, cfg, nowSec = Math.floor(Date.now() / 1000)
     updatedAt: nowSec,
     totals: { raised: r2(buys.reduce((s, b) => s + b.usd, 0)), buyers: new Set(buys.map((b) => b.buyer)).size, purchases: buys.length },
     allTime: allTime.slice(0, 10).map(pub),
-    week: { number: weekNumber, start: wStart, end: wEnd, volume: r2(weekVolume), pool: r2(pool), prorata, topN: TOP_BUYERS.topN, rows: weekRows },
+    week: { number: weekNumber, start: wStart, end: wEnd, ended: weekEnded, volume: r2(weekVolume), pool: r2(pool), prorata, topN: TOP_BUYERS.topN, rows: weekRows },
     referrers: {
       contest: contest ? { name: contest.name, start: contest.start, end: contest.end, ended: nowSec >= cEnd, prizes: contest.prizes, rules: contest.rules, rulesUrl: contest.rulesUrl, minUsdForUsdtPrize: contest.minUsdForUsdtPrize } : null,
       rows: referrers.slice(0, 10).map(pub),
