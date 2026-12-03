@@ -14,6 +14,7 @@ import { isUserRejection, walletErrorMessage } from '../lib/walletErrors';
 import { TOKEN_ADDRESSES } from '../config/contract';
 import { gasHelp } from '../config/gas';
 import { DEMO_CTA } from '../config/demoCta';
+import { funnel, FUNNEL } from '../lib/funnel';
 import { dealPath } from '../lib/escrowContract';
 import ReceiptButton from './ReceiptButton';
 import { RECEIPT } from '../config/receipt';
@@ -806,12 +807,23 @@ export default function EscrowCard({ escrow, isDisputeView, isOwner, onUpdate, d
             <p key={p}>{p}</p>
           ))}
           <div className="escrow-demo-cta-actions">
-            <Link href={DEMO_CTA.primary.href} className="escrow-demo-cta-link is-primary" onClick={() => track('demo_cta_presale')}>
+            <Link href={DEMO_CTA.primary.href} className="escrow-demo-cta-link is-primary" onClick={() => funnel(FUNNEL.DEMO_NEXT, { action: 'paylink' })}>
               {DEMO_CTA.primary.label} →
             </Link>
-            <a href={DEMO_CTA.secondary.href} target="_blank" rel="noreferrer" className="escrow-demo-cta-link" onClick={() => track('demo_cta_staking')}>
-              {DEMO_CTA.secondary.label} ↗
-            </a>
+            <button
+              type="button"
+              className="escrow-demo-cta-link"
+              onClick={() => {
+                navigator.clipboard?.writeText(DEMO_CTA.clientMessage).catch(() => {});
+                funnel(FUNNEL.DEMO_NEXT, { action: 'copy_message' });
+                showToast('success', 'Message copied: add your payment link at the end.');
+              }}
+            >
+              {DEMO_CTA.copyLabel}
+            </button>
+            <Link href={DEMO_CTA.secondary.href} className="escrow-demo-cta-link" onClick={() => funnel(FUNNEL.DEMO_NEXT, { action: 'presale' })}>
+              {DEMO_CTA.secondary.label} →
+            </Link>
           </div>
         </div>
       )}

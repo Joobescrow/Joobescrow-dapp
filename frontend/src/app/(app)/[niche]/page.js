@@ -10,7 +10,7 @@ import BridgeOutModal from '../../../components/BridgeOutModal';
 import { TOPUP_ENABLED, TOPUP_TEST_PARAM, BRIDGE_OUT_AFTER_WITHDRAW_ENABLED } from '../../../config/crossChainTopUp';
 import { parsePayParams } from '../../../config/payLink';
 import { OPEN_CREATE_PARAM } from '../../../config/appEntry';
-import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useWeb3 } from '../../../context/Web3Context';
 import { useNiche } from '../../../context/NicheContext';
@@ -23,6 +23,7 @@ import { resolveEscrowContract, contractsForNiche, symbolForToken, escrowKey } f
 import { invalidateWithdrawableCache, WITHDRAWABLE_UPDATED_EVENT, formatWithdrawableAmount } from '../../../lib/withdrawable';
 import { FEE_RANGE_TEXT } from '../../../config/feeTiers';
 import './page.css';
+import { funnel, FUNNEL } from '../../../lib/funnel';
 
 const DEMO_STEPS = [
   { who: 'Wallet A', title: 'Create & fund', text: 'Click "+ Pay someone", paste wallet B as provider and lock 1 USDT or USDC.' },
@@ -65,6 +66,15 @@ function DashboardContent() {
     }
     return parsePayParams(searchParams);
   }, [searchParams, payParam, niche.isDemo]);
+
+  // Etape du parcours : visite d'un lien de paiement valide (une fois par lien).
+  const payVisitTracked = useRef(null);
+  useEffect(() => {
+    if (payLinkParsed?.isValid && payVisitTracked.current !== payParam) {
+      payVisitTracked.current = payParam;
+      funnel(FUNNEL.PAYLINK_VISIT, { category: niche.slug });
+    }
+  }, [payLinkParsed, payParam, niche.slug]);
 
   // ?new=1 (entree « Pay someone » de /app) : ouvre le formulaire des que le wallet est connecte.
   const wantsNew = searchParams?.get(OPEN_CREATE_PARAM) === '1' && !niche.isDemo;

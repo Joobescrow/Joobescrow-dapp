@@ -440,6 +440,7 @@
 .escrow-demo-cta-link { font-size: 0.8rem; font-weight: 600; color: var(--app-text-secondary, #9CA8A1); text-decoration: none; }
 .escrow-demo-cta-link.is-primary { color: var(--app-lime, #A3E635); }
 .escrow-demo-cta-link:hover { text-decoration: underline; }
+button.escrow-demo-cta-link { background: none; border: none; padding: 0; cursor: pointer; font-family: inherit; }
 
 /* Chat chiffre mis en avant dans le pied de carte */
 .escrow-chat-cta {

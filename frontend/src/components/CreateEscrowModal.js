@@ -19,6 +19,7 @@ import { telegramAlertsUrl } from '../config/links';
 import { PAY_LINK_TOPUP_ENABLED, TOPUP_ENABLED, TOPUP_SHORTFALL_MARGIN_USD, TOPUP_REFUEL_USD } from '../config/crossChainTopUp';
 import { CARD_ONRAMP_ENABLED, CARD_ONRAMP_MIN_USD, CARD_ONRAMP_FEE_BUFFER_BPS } from '../config/cardOnramp';
 import BridgePanel from './BridgePanel';
+import { funnel, FUNNEL, usdBand } from '../lib/funnel';
 import './CreateEscrowModal.css';
 
 // Montant saisi -> unites du token (bigint), ou null si invalide. USDT et USDC BEP-20 : 18 decimales.
@@ -55,6 +56,8 @@ export default function CreateEscrowModal({
   const [providerAddr, setProviderAddr] = useState(initialProvider);
   const [amount, setAmount] = useState(initialAmount);
   const [timeoutDays, setTimeoutDays] = useState(3);
+  // Etape du parcours : formulaire de creation ouvert (depuis un lien de paiement ou non).
+  useEffect(() => { funnel(FUNNEL.ESCROW_FORM_OPEN, { demo: niche.isDemo ? 'yes' : 'no', fromLink: payRequest ? 'yes' : 'no' }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Reference facultative gravee dans la transaction (lisible par tous, non modifiable).
   const [reference, setReference] = useState(initialRef);
 
@@ -266,6 +269,7 @@ export default function CreateEscrowModal({
       const tx = await signer.sendTransaction({ to: escrowAddr, data });
       const receipt = await tx.wait();
       
+      funnel(FUNNEL.ESCROW_CREATED, { demo: niche.isDemo ? 'yes' : 'no', fromLink: payRequest ? 'yes' : 'no', band: usdBand(amount) });
       let newEscrowId = null;
       for (const log of receipt.logs) {
         try {

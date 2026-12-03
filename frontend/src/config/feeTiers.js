@@ -68,3 +68,33 @@ export function tierForAmount(usd) {
     return null;
   }
 }
+
+// Qui paie les frais sur un lien de paiement (sans changer le contrat : le montant du lien est majore).
+// clientShareBps = part des frais prise en charge par le client (0 = prestataire, 5000 = moitie, 10000 = tout).
+export const PAYLINK_FEE_MODES = [
+  { id: 'provider', label: 'I pay the fee', clientShareBps: 0 },
+  { id: 'split', label: 'Split 50/50', clientShareBps: 5000 },
+  { id: 'client', label: 'Client pays the fee', clientShareBps: 10000 },
+];
+
+/**
+ * Montant du lien pour un prix `price` (USD) quand le client prend `clientShareBps` des frais.
+ * Le palier depend du montant final : on garde le plus petit montant G tel que G soit dans le palier t
+ * et G >= price / (1 - taux_t * part). Retourne { amount, fee, net, tier } ou null si hors limites.
+ */
+export function payLinkAmounts(price, clientShareBps) {
+  const p = Number(price);
+  if (!Number.isFinite(p) || p < FEE_MIN_USD || p > FEE_MAX_USD) return null;
+  const share = Math.max(0, Math.min(10000, clientShareBps)) / 10000;
+  const inTier = (g, t) => g >= t.minUsd && (t.maxUsdExclusive == null ? g <= FEE_MAX_USD : g < t.maxUsdExclusive);
+  let best = null;
+  for (const t of FEE_TIERS) {
+    const need = Math.ceil((p / (1 - (t.bps / 10000) * share)) * 100) / 100;
+    for (const g of [need, t.minUsd]) {
+      if (g >= need && inTier(g, t) && (best === null || g < best.amount)) best = { amount: g, tier: t };
+    }
+  }
+  if (!best) return null;
+  const fee = Math.round((best.amount * best.tier.bps) / 100) / 100;
+  return { amount: best.amount, fee, net: Math.round((best.amount - fee) * 100) / 100, tier: best.tier };
+}

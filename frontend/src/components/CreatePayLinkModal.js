@@ -1,13 +1,14 @@
 'use client';
 
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ethers } from 'ethers';
 import QRCode from 'qrcode';
 import { useWeb3 } from '../context/Web3Context';
 import { useToast } from '../context/ToastContext';
 import { useNiche } from '../context/NicheContext';
 import { instances } from '../config/instances';
-import { PAID_TOKENS, FEE_MIN_USD, FEE_MAX_USD, tierForAmount } from '../config/feeTiers';
+import { PAID_TOKENS, FEE_MIN_USD, FEE_MAX_USD, PAYLINK_FEE_MODES, payLinkAmounts } from '../config/feeTiers';
+import { funnel, FUNNEL, usdBand } from '../lib/funnel';
 import { buildPayLink, isValidPayCategory, PAY_QR_CODE } from '../config/payLink';
 import { REF_PATTERN, REF_MAX_LENGTH, cleanReference } from '../lib/escrowReference';
 import './CreateEscrowModal.css';
@@ -30,6 +31,9 @@ export default function CreatePayLinkModal({ onClose, defaultCategory = null }) 
   const [token, setToken] = useState(PAID_TOKENS[0]);
   const [reference, setReference] = useState('');
   const [copied, setCopied] = useState(false);
+  // Qui paie les frais : le montant du lien est majore cote site, le contrat preleve toujours son palier.
+  const [feeMode, setFeeMode] = useState(PAYLINK_FEE_MODES[0].id);
+  useEffect(() => { funnel(FUNNEL.PAYLINK_OPEN); }, []);
 
   // Address validation
   const trimmedAddr = providerAddr.trim();
@@ -43,29 +47,33 @@ export default function CreatePayLinkModal({ onClose, defaultCategory = null }) 
   const trimmedRef = reference.trim();
   const isRefValid = trimmedRef.length <= REF_MAX_LENGTH && REF_PATTERN.test(trimmedRef);
 
-  // Fee tier preview based on deal amount
-  const tier = isAmountValid ? tierForAmount(numAmount) : null;
+  // Montant du lien selon qui paie les frais (palier du montant final, voir payLinkAmounts).
+  const mode = PAYLINK_FEE_MODES.find((m) => m.id === feeMode) || PAYLINK_FEE_MODES[0];
+  const calc = isAmountValid ? payLinkAmounts(numAmount, mode.clientShareBps) : null;
+  const tier = calc?.tier ?? null;
   const feePct = tier ? tier.bps / 100 : null;
-  const feeValue = tier && isAmountValid ? (numAmount * tier.bps) / 10000 : 0;
-  const netValue = tier && isAmountValid ? numAmount - feeValue : 0;
+  const feeValue = calc ? calc.fee : 0;
+  const netValue = calc ? calc.net : 0;
+  const linkAmount = calc ? calc.amount : null;
+  const isGrossValid = !isAmountValid || Boolean(calc);
+  const linkAmountStr = linkAmount == null ? null : (mode.clientShareBps > 0 ? linkAmount.toFixed(2) : String(amount).trim());
 
   // Build the live payment link
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://joobescrow.com';
-  const generatedLink = useMemo(() => {
-    if (!isAddrValid || !isAmountValid || !isRefValid) return '';
-    return buildPayLink({
-      origin,
-      category,
-      provider: trimmedAddr,
-      amount: String(amount).trim(),
-      token,
-      reference: cleanReference(trimmedRef),
-    });
-  }, [origin, category, trimmedAddr, isAddrValid, amount, isAmountValid, token, trimmedRef, isRefValid]);
+  // Calcul direct (peu couteux) : le React Compiler memoise lui-meme.
+  const generatedLink = (!isAddrValid || !isAmountValid || !isRefValid || linkAmountStr == null) ? '' : buildPayLink({
+    origin,
+    category,
+    provider: trimmedAddr,
+    amount: linkAmountStr,
+    token,
+    reference: cleanReference(trimmedRef),
+  });
 
   const handleCopy = () => {
     if (!generatedLink) return;
     navigator.clipboard.writeText(generatedLink);
+    funnel(FUNNEL.PAYLINK_COPY, { feeMode, band: usdBand(linkAmount) });
     setCopied(true);
     showToast('success', 'Payment link copied to clipboard.');
     setTimeout(() => setCopied(false), 2500);
@@ -158,7 +166,7 @@ export default function CreatePayLinkModal({ onClose, defaultCategory = null }) 
 
           <div className="flex gap-4">
             <div className="form-group flex-1">
-              <label>Amount &amp; Token</label>
+              <label>{mode.clientShareBps > 0 ? 'Your price' : 'Amount'} &amp; Token</label>
               <div style={{ display: 'flex', gap: '8px', marginBottom: '6px' }}>
                 <input
                   type="number"
@@ -191,6 +199,33 @@ export default function CreatePayLinkModal({ onClose, defaultCategory = null }) 
           </div>
 
           <div className="form-group">
+            <label>Who pays the escrow fee?</label>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }} role="radiogroup" aria-label="Who pays the escrow fee">
+              {PAYLINK_FEE_MODES.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={feeMode === m.id}
+                  onClick={() => setFeeMode(m.id)}
+                  className={`btn ${feeMode === m.id ? 'btn-app-primary' : 'btn-app-secondary'}`}
+                  style={{ padding: '6px 12px', fontSize: '0.82rem' }}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+            <p className="form-hint">
+              {feeMode === 'provider' && 'The fee is taken from your payout. Your client pays exactly your price.'}
+              {feeMode === 'split' && 'The link amount is raised so you and your client each cover about half of the fee.'}
+              {feeMode === 'client' && 'The link amount is raised so you receive your full price after the fee.'}
+            </p>
+            {!isGrossValid && (
+              <p className="form-hint is-error">With the fee added, the amount would go over ${FEE_MAX_USD.toLocaleString('en-US')}. Lower your price or pay the fee yourself.</p>
+            )}
+          </div>
+
+          <div className="form-group">
             <label>Reference / Deal ID (Optional)</label>
             <input
               type="text"
@@ -212,6 +247,12 @@ export default function CreatePayLinkModal({ onClose, defaultCategory = null }) 
 
           {tier && isAmountValid && (
             <div className="create-summary-box">
+              {mode.clientShareBps > 0 && (
+                <div className="create-summary-row">
+                  <span>Your client pays</span>
+                  <strong>{linkAmount.toFixed(2)} {token}</strong>
+                </div>
+              )}
               <div className="create-summary-row">
                 <span>Fee Tier ({tier.label})</span>
                 <strong>{feePct}%</strong>
@@ -225,7 +266,9 @@ export default function CreatePayLinkModal({ onClose, defaultCategory = null }) 
                 <strong>{netValue.toFixed(2)} {token}</strong>
               </div>
               <div className="create-summary-note">
-                Clients pay 0% fees. The escrow fee is deducted from your payout upon release.
+                {mode.clientShareBps > 0
+                  ? 'The link asks your client for the amount above. The escrow fee is deducted on release, so you receive the net payout.'
+                  : 'Clients pay 0% fees. The escrow fee is deducted from your payout upon release.'}
               </div>
             </div>
           )}

@@ -20,6 +20,8 @@ import kolProgram from '../../../config/kolProgram.json';
 import { KOL_STORAGE_KEY, kolPresaleReferrer, activeKolHandle, kolClickValue } from '../../../lib/kolFlag';
 import TokenPicker, { TokenLogo } from '../../../components/TokenPicker';
 import { prepareCardOnramp, openOnrampLink, isCardRow } from '../../../components/CardOnramp';
+import { funnel, FUNNEL, usdBand } from '../../../lib/funnel';
+import FeeRefundCard from './FeeRefundCard';
 import { CARD_ONRAMP_ENABLED, CARD_ONRAMP_MIN_USD } from '../../../config/cardOnramp';
 import { useCatalog, NATIVE } from '../../../lib/crosschain/sources';
 import { useRouteQuote, useSourceBalance } from '../../../lib/crosschain/hooks';
@@ -312,6 +314,13 @@ export default function PresaleClient() {
     return () => clearTimeout(t);
   }, []);
   const [balanceTick, setBalanceTick] = useState(0);
+  // Suivi du parcours (lib/funnel.js) : visite, puis wallet connecte une fois par visite.
+  const walletTracked = useRef(false);
+  const buyFormRef = useRef(null);
+  useEffect(() => { funnel(FUNNEL.PRESALE_VIEW); }, []);
+  useEffect(() => {
+    if (account && !walletTracked.current) { walletTracked.current = true; funnel(FUNNEL.PRESALE_WALLET); }
+  }, [account]);
   // Classements on-chain (/api/leaderboard, cache 10 min) : cagnotte Top Buyers et top parrains. null = pas encore lu.
   const [board, setBoard] = useState(null);
   useEffect(() => {
@@ -449,6 +458,7 @@ export default function PresaleClient() {
     try {
       const data = await prepareCardOnramp({ receiver: account, usd: cardUsd, ethPriceUsd: cardRow.priceUSD });
       openOnrampLink(win, data.link);
+      funnel(FUNNEL.PRESALE_CARD_OPENED, { band: usdBand(cardUsd) });
       setCardOpened(true);
       setSource(cardRow);
       setAmount('');
@@ -473,6 +483,11 @@ export default function PresaleClient() {
     : undefined;
   const route = useRouteQuote(crossParams);
   const cost = route.status === 'ok' ? quoteCost(route.step) : null;
+  // Premier devis cross-chain obtenu pendant la visite (etape du parcours).
+  const quoteTracked = useRef(false);
+  useEffect(() => {
+    if (route.status === 'ok' && !quoteTracked.current) { quoteTracked.current = true; funnel(FUNNEL.PRESALE_QUOTE, { chain: String(source?.chainId ?? '') }); }
+  }, [route.status, source]);
   const sourceBalance = useSourceBalance(crossChain ? source : null, account, balanceTick);
 
   // MAX hors chemin direct : valeur en dollars du solde, moins une reserve. Token
@@ -548,12 +563,14 @@ export default function PresaleClient() {
       const tx = await presale.buy(amountWei, minTokens, paymentToken === 'USDT', effectiveReferrer ?? ethers.ZeroAddress);
       await tx.wait();
 
+      funnel(FUNNEL.PRESALE_BUY_OK, { method: 'bsc', band: usdBand(amount) });
       setStatus('success');
       setSuccessMsg(`Purchase confirmed! ~${fmtToken(expected + estimate.bonus, td)} JOOB added to your allocation.`);
       setAmount('');
       await refreshAll();
     } catch (err) {
       console.error('[Presale] buy:', err);
+      funnel(FUNNEL.PRESALE_BUY_FAIL, { method: 'bsc' });
       setStatus('error');
       setTxError(readableError(err));
     } finally {
@@ -563,6 +580,7 @@ export default function PresaleClient() {
 
   const handleBuy = async (e) => {
     e.preventDefault();
+    funnel(FUNNEL.PRESALE_BUY_CLICK, { method: byCard ? 'card' : crossChain ? 'crosschain' : 'bsc', band: usdBand(amount), connected: account ? 'yes' : 'no' });
     if (byCard) { await handleCard(); return; }
     setTxError(null); setSuccessMsg(null);
     if (crossChain) { await handleCrossBuy(); return; }
@@ -624,6 +642,7 @@ export default function PresaleClient() {
       const quoted = await lifiQuote(client, params);
       setStep('Confirm in your wallet…');
       await runRoute(client, quoted, contractCalls(params), (r) => setStep(progressLabel(progressOf(r))));
+      funnel(FUNNEL.PRESALE_BUY_OK, { method: 'crosschain', band: usdBand(amount), chain: String(source.chainId) });
       setStatus('success');
       setSuccessMsg(`Purchase confirmed! ~${fmtToken(estimate.tokens + estimate.bonus, td)} JOOB added to your allocation.`);
       setAmount('');
@@ -631,6 +650,7 @@ export default function PresaleClient() {
       await refreshAll();
     } catch (err) {
       console.error('[Presale] cross-chain buy:', err);
+      funnel(FUNNEL.PRESALE_BUY_FAIL, { method: 'crosschain', chain: String(source?.chainId ?? '') });
       setStatus('error');
       setTxError(readableError(err));
     } finally {
@@ -746,7 +766,7 @@ export default function PresaleClient() {
       {/* ── Onglet Purchase : carte d'achat + etat de la vente ───── */}
       <div className={styles.presaleGrid} style={tab === 'purchase' ? undefined : { display: 'none' }}>
         {/* Left: Glass Buy Card */}
-        <form onSubmit={handleBuy} className={styles.glassBuyCard}>
+        <form ref={buyFormRef} onSubmit={handleBuy} className={styles.glassBuyCard}>
           <div className={styles.cardHeader}>
             <div className={styles.cardBrand}>
               <img src="/logo.svg" alt="" width={24} height={24} />
@@ -1060,6 +1080,18 @@ export default function PresaleClient() {
             )}
 
           </div>
+
+          {/* Remboursement des frais pour les detenteurs de JOOB : paliers cliquables + calculateur. */}
+          <FeeRefundCard
+            currentPrice={currentPrice}
+            pd={pd}
+            canBuy={isLive && !soldOut}
+            onPick={(usd) => {
+              setAmount(usd);
+              if (status !== 'loading') { setStatus('idle'); setTxError(null); }
+              buyFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }}
+          />
 
         </aside>
       </div>
