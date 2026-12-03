@@ -39,21 +39,28 @@ export default function RisksPage() {
         <div className="glass-panel p-8">
           <h2 className="text-xl font-bold text-white mb-3">4. Asset Volatility</h2>
           <p className="text-gray-400">
-            While we primarily support stablecoins like USDT to mitigate volatility, the underlying blockchain networks and assets are subject to extreme market fluctuations. JoobEscrow is not responsible for any loss of purchasing power that occurs while funds are locked in escrow.
+            While escrows only hold USDT and USDC to limit volatility, the underlying blockchain networks and assets are subject to extreme market fluctuations. JoobEscrow is not responsible for any loss of purchasing power that occurs while funds are locked in escrow.
           </p>
         </div>
 
         <div className="glass-panel p-8 border-yellow-500/30 bg-yellow-900/10">
-          <h2 className="text-xl font-bold text-yellow-500 mb-3">5. Administrator Dispute Resolution</h2>
+          <h2 className="text-xl font-bold text-yellow-500 mb-3">5. Dispute Resolution by the Multisig</h2>
           <p className="text-gray-400">
-            In the event of a dispute, the JoobEscrow administrator acts as a neutral third party to resolve it based on the evidence provided. By using the platform, you agree to abide by the administrator&apos;s final decision. If a dispute remains unresolved for 30 days, the protocol has a &quot;stale dispute&quot; fallback that allows either party (client or provider) to trigger a 50/50 split of the funds.
+            In the event of a dispute, the JoobEscrow Safe multisig (3 of 5 signers) acts as a neutral third party and settles it based on the evidence provided, with any split from 0% to 100% recorded on-chain. By using the platform, you agree to abide by this final decision. If a dispute remains unresolved for 30 days, the protocol has a &quot;stale dispute&quot; fallback that allows either party (client or provider) to trigger a 50/50 split of the funds.
           </p>
         </div>
 
         <div className="glass-panel p-8 border-blue-500/30 bg-blue-900/10">
-          <h2 className="text-xl font-bold text-white mb-3">6. Regulatory considerations (MiCA / EU)</h2>
+          <h2 className="text-xl font-bold text-white mb-3">6. Your responsibility</h2>
           <p className="text-gray-400">
-            JoobEscrow is a non-custodial software protocol. It does not provide investment services, financial advice, or portfolio management. Users interact directly with smart contracts on the blockchain. You are entirely responsible for ensuring that your transactions comply with the regulations in your jurisdiction (including the EU Markets in Crypto-Assets regulation where applicable).
+            JoobEscrow is a non-custodial software protocol. It does not provide investment services, financial advice, or portfolio management. Users interact directly with smart contracts on the blockchain. You are entirely responsible for ensuring that your transactions comply with the rules that apply where you live.
+          </p>
+        </div>
+
+        <div className="glass-panel p-8 border-blue-500/30 bg-blue-900/10">
+          <h2 className="text-xl font-bold text-white mb-3">7. Third-party services</h2>
+          <p className="text-gray-400">
+            Card payments (Transak), payments from other networks (LI.FI and bridges) and email or Google sign-in (Reown) are run by third parties. They can be delayed, refused, unavailable or charge fees that JoobEscrow does not control. Only the escrow contract on BNB Smart Chain decides where the funds go.
           </p>
         </div>
       </div>

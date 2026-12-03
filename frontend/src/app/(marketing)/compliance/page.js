@@ -25,18 +25,18 @@ export default function CompliancePage() {
         <div className="glass-panel p-8">
           <h2 className="text-xl font-bold text-white mb-3">2. The Role of the Arbitrator</h2>
           <p className="text-gray-400 mb-4">
-            While the protocol is non-custodial, it is not entirely trustless in the event of a dispute. The JoobEscrow Administrator acts as an impartial arbitrator. If a dispute is raised by either party, the Administrator reviews the provided evidence and has the technical capability to:
+            While the protocol is non-custodial, it is not entirely trustless in the event of a dispute. The JoobEscrow Safe multisig (3 of 5 signers) acts as an impartial arbitrator. If a dispute is raised by either party, the multisig reviews the provided evidence and has the technical capability to:
           </p>
           <ul className="list-disc pl-6 text-gray-400 space-y-2 mb-4">
             <li>Release the funds to the Provider (payment).</li>
             <li>Return the funds to the Client (refund).</li>
-            <li>Split the funds equally between both parties (50/50).</li>
+            <li>Split the funds between both parties in any proportion, recorded on-chain.</li>
           </ul>
           <p className="text-gray-400">
             <strong>Stale Dispute Fallback:</strong> To prevent funds from being locked indefinitely if the arbitrator becomes unavailable, the smart contract includes a fallback mechanism. If a dispute remains unresolved for 30 days, any party can trigger a forced 50/50 split to unlock the funds.
           </p>
           <p className="text-gray-400 mt-4">
-            <strong>Timelock Security:</strong> Any critical changes to the smart contract parameters (such as updating the fee recipient address) are protected by a mandatory 2-day (48-hour) Timelock, ensuring transparency and preventing sudden malicious alterations.
+            <strong>Timelock Security:</strong> Any critical changes to the smart contract parameters (such as updating the fee recipient address) are protected by a mandatory 2-day (48-hour) Timelock, ensuring transparency and preventing sudden malicious alterations. In an emergency, the multisig can pause new escrows and releases; withdrawals, disputes and dispute resolution keep working.
           </p>
         </div>
 

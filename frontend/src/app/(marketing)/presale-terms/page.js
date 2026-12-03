@@ -19,7 +19,7 @@ export default function PresaleTermsPage() {
   return (
     <div style={{ maxWidth: 820, margin: '0 auto', padding: '48px 16px 64px' }}>
       <h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 800, color: '#fff', marginBottom: 12 }}>JOOB Presale Terms &amp; Conditions</h1>
-      <p style={{ ...p, marginBottom: 24 }}><strong>Version 1.2 – October 2026</strong></p>
+      <p style={{ ...p, marginBottom: 24 }}><strong>Version 1.3 – December 2026</strong></p>
 
       <div style={{ ...box, paddingLeft: 20, marginBottom: 40, borderColor: 'rgba(132, 204, 22,0.35)', background: 'rgba(132, 204, 22,0.08)' }}>
         <p style={{ ...p, color: '#ecfccb', fontSize: '0.92rem' }}>
@@ -40,8 +40,8 @@ export default function PresaleTermsPage() {
           <p style={p}>
             JOOB is a utility token of the JoobEscrow ecosystem. It confers no ownership, equity, dividend, profit-sharing, revenue or
             shareholder voting right in JoobEscrow or any legal entity, and no claim on the funds held in JoobEscrow escrows. Planned
-            uses (protocol governance votes on product parameters, fee reductions for JOOB stakers up to a full fee waiver in a later
-            contract version, boosts and badges, affiliate rewards) may change and are not guaranteed to be available at any given date.
+            uses (protocol governance votes on product parameters, escrow fee refunds for JOOB holders, already live and handled
+            manually from the JoobEscrow Safe, boosts and badges, affiliate rewards) may change and are not guaranteed to be available at any given date.
           </p>
         </section>
 
