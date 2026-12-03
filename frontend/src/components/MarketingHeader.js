@@ -13,7 +13,7 @@ import { useWeb3 } from '../context/Web3Context';
 export const FOCUS_PATHS = ['/presale'];
 
 
-// Menu court (revamp 03/12/2026) : 2 liens + Learn, puis boutons Presale et Launch App.
+// Menu court (revamp 03/12/2026) : Learn + 2 liens, puis boutons Presale et Launch App.
 // mobileOnly : visible seulement dans le menu mobile (Try $1 reste en CTA du hero sur ordinateur).
 // Telegram et X ne sont plus dans l'en-tete ordinateur : pied de page et menu mobile.
 const NAV = [
@@ -27,16 +27,17 @@ const NavDot = () => (
   <span aria-hidden="true" style={{ display: 'inline-block', width: 6, height: 6, borderRadius: 3, background: '#a3e635', marginLeft: 6, verticalAlign: 'middle', boxShadow: '0 0 8px #a3e635' }} />
 );
 
+// Ordre de priorite pour un investisseur (03/12/2026).
 export const LEARN = [
-  { href: '/security', label: 'Security' },
+  { href: '/whitepaper', label: 'Whitepaper' },
   { href: '/tokenomics', label: 'Tokenomics' },
+  { href: '/security', label: 'Security' },
+  { href: '/security#team', label: 'Team' },
   { href: '/roadmap', label: 'Roadmap' },
   { href: '/shipped', label: 'What we shipped' },
   { href: '/compare', label: 'Compare' },
-  { href: '/airdrop', label: 'Airdrop' },
   { href: '/faq', label: 'FAQ' },
-  { href: '/whitepaper', label: 'Whitepaper' },
-  { href: '/security#team', label: 'Team' },
+  { href: '/airdrop', label: 'Airdrop' },
 ];
 
 // Un menu ouvert est lie a la page ou il a ete ouvert : changer de page le ferme sans effet.
@@ -133,10 +134,10 @@ export default function MarketingHeader() {
       </Link>
 
       <nav className={styles.navCenter} aria-label="Main">
+        <LearnMenu />
         {NAV.filter((n) => !n.mobileOnly).map((n) => (
           <Link key={n.href} href={n.href} className={styles.navLink}>{n.label}{n.dot && <NavDot />}</Link>
         ))}
-        <LearnMenu />
       </nav>
 
       <div className={styles.navRight}>
