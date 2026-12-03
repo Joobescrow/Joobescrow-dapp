@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { FEE_GRID_TEXT } from '../../../config/feeTiers';
-import { JOOB_DISCOUNTS_ENABLED, JOOB_DISCOUNT_LINE } from '../../../config/joobDiscounts';
+import { FEE_TIERS, tierAmountLabel } from '../../../config/feeTiers';
+import { JOOB_DISCOUNTS_ENABLED, JOOB_DISCOUNT_TIERS } from '../../../config/joobDiscounts';
 import { PUBLIC_API_URL } from '../../../config/links';
 import { WEBHOOK_EXAMPLE_PREFIX, BUSINESS_CONTACT, BUSINESS_AUDIENCES } from '../../../config/business';
 
@@ -86,8 +86,33 @@ export default function BusinessPage() {
 
       <h2 className="text-2xl font-bold mb-4">Fees</h2>
       <div className={`${card} mb-14`}>
-        <p className="text-gray-300 mb-2">Seller fee by deal size: {FEE_GRID_TEXT}. The buyer pays 0%.</p>
-        {JOOB_DISCOUNTS_ENABLED && <p className="text-gray-400 text-sm mb-2">{JOOB_DISCOUNT_LINE}</p>}
+        <h3 className="font-bold text-white mb-3">Seller fee by deal size</h3>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+          {FEE_TIERS.map((t) => (
+            <div key={t.bps} className="rounded-lg border border-gray-700 p-4 text-center">
+              <div className="text-gray-400 text-xs mb-1">{tierAmountLabel(t)}</div>
+              <div className="text-3xl font-bold" style={{ color: '#22c55e' }}>{t.bps / 100}%</div>
+            </div>
+          ))}
+          <div className="rounded-lg border p-4 text-center" style={{ borderColor: '#a3e635' }}>
+            <div className="text-gray-400 text-xs mb-1">Buyer, any amount</div>
+            <div className="text-3xl font-bold" style={{ color: '#a3e635' }}>0%</div>
+          </div>
+        </div>
+        {JOOB_DISCOUNTS_ENABLED && (
+          <>
+            <h3 className="font-bold text-white mb-3">JOOB holders get escrow fees back</h3>
+            <div className="grid grid-cols-3 gap-3 mb-6">
+              {JOOB_DISCOUNT_TIERS.map((d) => (
+                <div key={d.minJoob} className="rounded-lg border border-gray-700 p-4 text-center">
+                  <div className="text-gray-400 text-xs mb-1">{d.minJoob.toLocaleString('en-US')} JOOB held</div>
+                  <div className="text-3xl font-bold" style={{ color: '#a3e635' }}>{d.pct}%</div>
+                  <div className="text-gray-400 text-xs mt-1">of the fee back</div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
         <p className="text-gray-400 text-sm">
           Full grid with rates read live from the contracts on the <Link href="/security#joob-discounts" className="text-gradient font-bold">security page</Link>.
           {' '}See how we compare on the <Link href="/compare" className="text-gradient font-bold">comparison page</Link>.

@@ -127,6 +127,23 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Offre B2B mise en avant : marketplaces, agences, desks OTC (page /business) */}
+      <section className={styles.section} id="business">
+        <div className={styles.container}>
+          <div className="glass-panel" style={{ border: '1px solid #a3e635', boxShadow: '0 0 40px rgba(163,230,53,0.12)', borderRadius: 20, padding: '36px 28px', textAlign: 'center' }}>
+            <span className={styles.sectionTag}>FOR BUSINESS</span>
+            <h2 className={styles.sectionTitle}>Escrow for <span className={styles.textGradient}>your marketplace</span></h2>
+            <p className={styles.eraDesc} style={{ maxWidth: 720, margin: '0 auto 22px' }}>
+              Marketplaces, agencies and OTC desks: send payment links with your order reference, get a signed webhook at every step, and let buyers pay by card or crypto. 0% for the buyer.
+            </p>
+            <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
+              <Link href="/business" className="btn btn-primary" style={{ padding: '12px 30px' }}>See the business offer</Link>
+              <Link href="/try" className="btn btn-outline" style={{ padding: '12px 30px' }}>Try it with $1</Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Why buy JOOB */}
       <section className={styles.section} id="why-joob">
         <div className={styles.container}>
