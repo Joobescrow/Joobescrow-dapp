@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { FEE_TIERS, tierAmountLabel } from '../../../config/feeTiers';
 import { JOOB_DISCOUNTS_ENABLED, JOOB_DISCOUNT_TIERS } from '../../../config/joobDiscounts';
 import { PUBLIC_API_URL } from '../../../config/links';
-import { WEBHOOK_EXAMPLE_PREFIX, BUSINESS_CONTACT, BUSINESS_AUDIENCES } from '../../../config/business';
+import { WEBHOOK_EXAMPLE_PREFIX, BUSINESS_CONTACT, BUSINESS_AUDIENCES, BUSINESS_DEAL_FLOW } from '../../../config/business';
 
 // Page B2B : escrow pour marketplaces, agences et desks OTC (decidee le 03/12/2026).
 // Integration sans contrat nouveau : liens de paiement + reference prefixee + webhooks du Worker joob-api.
@@ -65,7 +65,19 @@ export default function BusinessPage() {
         ))}
       </div>
 
-      <h2 className="text-2xl font-bold mb-6">How it works</h2>
+      <h2 className="text-2xl font-bold mb-2">The deal, step by step</h2>
+      <p className="text-gray-400 mb-6">The buyer creates the escrow by paying your link. Your marketplace never holds the money.</p>
+      <div className="mb-14" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12 }}>
+        {BUSINESS_DEAL_FLOW.map((d, i) => (
+          <div key={i} className={card}>
+            <div className="text-2xl font-bold mb-2" style={{ color: '#22c55e' }}>{i + 1}</div>
+            <h3 className="font-bold text-white mb-2 text-sm">{d.who}</h3>
+            <p className="text-gray-400 text-sm">{d.text}</p>
+          </div>
+        ))}
+      </div>
+
+      <h2 className="text-2xl font-bold mb-6">How to integrate</h2>
       <div className="grid md:grid-cols-3 gap-4 mb-14">
         {STEPS.map((s, i) => (
           <div key={s.title} className={card}>
