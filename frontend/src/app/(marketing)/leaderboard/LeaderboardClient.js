@@ -71,8 +71,8 @@ export default function LeaderboardClient() {
   const { week, referrers: ref, allTime, totals } = d;
   const c = ref.contest;
   const tabs = [
-    { id: 'week', label: week.ended ? `Top Buyers · final week ${week.number}` : `Top Buyers · week ${week.number}` },
-    { id: 'ref', label: c ? `Top referrers · ${c.name}` : 'Top referrers' },
+    { id: 'week', label: week.final ? `Top Buyers · final week ${week.number}` : `Top Buyers · week ${week.number}` },
+    { id: 'ref', label: c ? `Top referrers · ${c.name}${c.last ? ' (last contest)' : ''}` : 'Top referrers' },
     { id: 'all', label: 'All time' },
   ];
 
@@ -96,6 +96,7 @@ export default function LeaderboardClient() {
                 Every week, 10% of all presale purchases goes to a USDT prize pool (up to 500 USDT).
                 {week.prorata ? ' The top 3 buyers of the week share it in proportion to what they bought.' : ' The top 3 buyers of the week share it 50/30/20.'}
                 {' '}Paid in USDT after the week closes, every transaction published.
+                {week.final && <><br /><b style={{ color: '#facc15' }}>This is the final week: the Top Buyers program ends on {day(week.end)} at {hm(week.end)} UTC.</b></>}
               </p>
             )}
             <div className={styles.stats}>
@@ -120,12 +121,13 @@ export default function LeaderboardClient() {
                   Ranked by presale volume brought through your referral link, from {day(Date.parse(c.start) / 1000)} to {day(Date.parse(c.end) / 1000)} at {hm(Date.parse(c.end) / 1000)} UTC.
                   {' '}{c.rules}{' '}
                   <a href={c.rulesUrl} target="_blank" rel="noopener noreferrer" className="text-gradient font-bold">Full rules</a>
+                  {c.last && <><br /><b style={{ color: '#facc15' }}>This is our last referral contest. Your link keeps earning 2% in JOOB after it ends.</b></>}
                 </p>
                 <div className={styles.stats}>
                   {c.prizes.map((p, i) => <div key={p}><span>{['1st', '2nd', '3rd'][i]}</span><b>{p}</b></div>)}
                 </div>
                 {c.ended ? (
-                  <p className={styles.sub} style={{ marginTop: 14, marginBottom: 0 }}>Contest closed early. Results at closing time are honored and announced in our Telegram group.</p>
+                  <p className={styles.sub} style={{ marginTop: 14, marginBottom: 0 }}>Contest closed. Final results are announced in our Telegram group.</p>
                 ) : (
                   <p className={styles.sub} style={{ marginTop: 14, marginBottom: 0 }}>Ends in <b style={{ color: '#a3e635' }}><Countdown end={Date.parse(c.end) / 1000} /></b>. Your link also earns 2% in JOOB on every purchase it brings.</p>
                 )}
