@@ -38,6 +38,7 @@ export default function MarketingLayout({ children }) {
               <Link href="/app">Launch App</Link>
               <Link href="/try">Try it with $1</Link>
               <Link href="/business">For business</Link>
+              <Link href="/security">Audits &amp; security</Link>
               <Link href="/compare">Compare</Link>
             </div>
 
@@ -46,7 +47,6 @@ export default function MarketingLayout({ children }) {
               <Link href="/presale">Presale</Link>
               <Link href="/whitepaper">Whitepaper</Link>
               <Link href="/tokenomics">Tokenomics</Link>
-              <Link href="/security">Audits &amp; security</Link>
               <Link href="/roadmap">Roadmap</Link>
               <Link href="/faq">FAQ</Link>
             </div>
@@ -57,17 +57,18 @@ export default function MarketingLayout({ children }) {
               <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer">Telegram group</a>
               <a href={X_URL} target="_blank" rel="noopener noreferrer">X (Twitter)</a>
               <a href="mailto:contact@joobescrow.com" title="contact@joobescrow.com">Email</a>
+              <Link href="/media-kit">Media kit</Link>
             </div>
           </div>
 
-          <nav className={styles.footerLegal} aria-label="Legal">
-            <Link href="/presale-terms">Presale terms</Link>
-            <Link href="/risks">Risks</Link>
-            <Link href="/compliance">Compliance</Link>
-            <Link href="/terms">Terms</Link>
-          </nav>
-
-          <div className={styles.footerBottom}>
+          {/* Liens legaux a gauche, copyright a droite, sur la meme ligne. */}
+          <div className={styles.footerBottom} style={{ alignItems: 'center' }}>
+            <nav className={styles.footerLegal} style={{ margin: 0 }} aria-label="Legal">
+              <Link href="/presale-terms">Presale terms</Link>
+              <Link href="/risks">Risks</Link>
+              <Link href="/compliance">Compliance</Link>
+              <Link href="/terms">Terms</Link>
+            </nav>
             <span>© {new Date().getFullYear()} JoobEscrow · Built on BNB Chain</span>
           </div>
         </footer>
