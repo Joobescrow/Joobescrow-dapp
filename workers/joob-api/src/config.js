@@ -41,6 +41,27 @@ export const WITHDRAW_REMINDER = {
   delaySeconds: 86400, // 24 h
 };
 
+// Webhooks partenaires (marketplaces) : un escrow appartient au partenaire dont le prefixe ouvre
+// la reference du lien de paiement (ex. ref=DOMX-12345 pour le prefixe DOMX). La reference est gravee
+// dans le calldata de creation (JOOBREF:), sans toucher au contrat V4.
+// Partenaires dans le KV TRACK : cle `partner:<PREFIXE>` = { name, url, secret, active }, index `partners`.
+export const WEBHOOKS = {
+  enabled: true,
+  // Le $1 de demo est inclus : un partenaire peut tester son integration sans frais.
+  includeDemo: true,
+  events: ['created', 'accepted', 'completed', 'disputed', 'resolved', 'cancelled', 'deadline'],
+  // Prefixe : 2 a 16 caracteres, lettres et chiffres, suivi d'un tiret dans la reference.
+  prefixPattern: /^[A-Z0-9]{2,16}$/,
+  separator: '-',
+  timeoutMs: 5000,
+  // Nouvelles tentatives apres un echec (secondes), puis abandon.
+  retryDelaysSec: [60, 300, 1800, 7200],
+  // Recherches de transaction de creation par passage (RPC public) ; les suivantes attendent la minute d'apres.
+  maxRefLookupsPerRun: 10,
+  signatureHeader: 'X-JoobEscrow-Signature',
+  userAgent: 'JoobEscrow-Webhooks/1.0',
+};
+
 export const CATEGORIES = ['influence', 'talent', 'pro', 'trade', 'prime', 'audit', 'dev', 'art', 'gaming', 'realestate', 'music', 'cm', 'domain', 'mergers', 'bounty', 'otc'];
 export const DEFAULT_CATEGORY = 'pro';
 export const AMOUNT_MIN = 1;

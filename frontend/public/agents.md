@@ -26,6 +26,16 @@ Base URL: https://api.joobescrow.com (JSON, CORS open)
 - GET /paylink?provider=<address>&amount=<optional>&token=<USDT|USDC>&category=<optional>&ref=<optional>
 Prefer /paylink over building the link by hand: it validates every parameter.
 
+## Webhooks for marketplaces
+A marketplace can get a webhook at every step of the escrows it sends. Write to contact@joobescrow.com to get a prefix (for example DOMX) and a signing secret.
+- Create payment links with ref=<PREFIX>-<your order id>, for example ref=DOMX-12345. The reference is written in the escrow creation transaction, so it cannot be lost.
+- We POST JSON to your URL within about a minute of each step: created, accepted, completed, disputed, resolved, cancelled, deadline.
+- Body: { id, event, sentAt, escrow: { contract, id, reference, status, accepted, client, provider, token, amount, feePercent, createdAt, deadline, isDemo, creationTx, url }, verify }.
+- Header X-JoobEscrow-Signature: t=<unix time>,v1=<hex>. v1 is the HMAC-SHA256 of "<t>.<raw body>" with your secret. Reject the call if it does not match.
+- The webhook is a notification, not a source of truth: before shipping an order, read the escrow again with the verify URL (GET /deal) or on BscScan.
+- Failed deliveries are retried after 1 minute, 5 minutes, 30 minutes and 2 hours. Answer with any 2xx status.
+- Test for free with the $1 demo escrow: a ref with your prefix triggers the same webhooks, with isDemo set to true.
+
 ## Telegram bot
 Users can also talk to https://t.me/JoobEscrowBot for the same read-only answers and for personal escrow alerts (/track).
 

@@ -2,6 +2,7 @@
 // Separe du Worker des alertes d'achat (joob-presale-alerts) : une panne ici ne touche pas la presale.
 import { handleApi } from './api.js';
 import { handleUpdate, runAlerts } from './bot.js';
+import { runWebhooks } from './webhooks.js';
 
 export default {
   async fetch(request, env, ctx) {
@@ -23,5 +24,7 @@ export default {
   // Chaque minute : alertes des wallets suivis (/track).
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runAlerts(env).then((r) => console.log(`alerts: ${r}`)));
+    // Webhooks partenaires (marketplaces) : isole, une erreur ici ne bloque pas les alertes Telegram.
+    ctx.waitUntil(runWebhooks(env).then((r) => console.log(r)).catch((err) => console.error(`webhooks: ${err.message}`)));
   },
 };
