@@ -4,6 +4,7 @@
 // (prestataire, apres la deadline, sans litige), resolveDispute (Safe 3/5, partage client/prestataire),
 // resolveStaleDispute (50/50 apres staleDisputeTimeout = 30 jours) ; withdraw non bloque par la pause.
 import { FEE_GRID_TEXT } from './feeTiers';
+import { JOOB_DISCOUNT_LINE, JOOB_DISCOUNT_RULES } from './joobDiscounts';
 
 export const FAQ = [
   {
@@ -52,8 +53,9 @@ export const FAQ = [
     id: 'fees',
     q: 'What fees do I pay for an escrow?',
     summary:
-      `Clients pay 0% fees. Providers pay a fee based on the escrow amount: ${FEE_GRID_TEXT}. It is deducted from the provider's payout only when funds are released. There is no fee for creating or funding an escrow.`,
+      `Clients pay 0% fees. Providers pay a fee based on the escrow amount: ${FEE_GRID_TEXT}. It is deducted from the provider's payout only when funds are released. There is no fee for creating or funding an escrow. ${JOOB_DISCOUNT_LINE}`,
     details: [
+      JOOB_DISCOUNT_RULES,
       'The fee of each escrow is read from the smart contract before you lock the funds and recorded on-chain at creation. The full grid, with rates read live from the contracts, is on our Security page.',
       'If an escrow is cancelled before the provider accepts, the client gets a full refund (minus network gas). In a dispute, the fee applies only to the provider\'s share.',
     ],
@@ -131,7 +133,7 @@ FAQ.push(
     id: 'what-is-joob',
     q: 'What is JOOB?',
     summary:
-      'JOOB is the BEP-20 token of the JoobEscrow ecosystem on BNB Smart Chain (fixed supply of 1,000,000,000). It is designed to be the key to the protocol: governance (JOOB holders vote on protocol decisions such as new categories, fee tiers and ecosystem grants), fee reductions for holders who stake JOOB, by tier, up to a full fee waiver at the highest tier (with Escrow V5), JOOB staking (contract already deployed and audited by SpyWolf, opening after the TGE: stake JOOB, earn JOOB rewards, 7-day withdrawal delay, no guaranteed yield), 0% fees on PerShare (our audited collective-pool app) for holders above a threshold from the TGE, plus boosts and badges, affiliate rewards in JOOB and Early Escrow points.',
+      'JOOB is the BEP-20 token of the JoobEscrow ecosystem on BNB Smart Chain (fixed supply of 1,000,000,000). It is designed to be the key to the protocol: governance (JOOB holders vote on protocol decisions such as new categories, fee tiers and ecosystem grants), fee reductions for holders (live now as rebates: 25%, 50% or 100% of the escrow fee back from 10,000, 50,000 or 250,000 JOOB, applied on-chain with Escrow V5), JOOB staking (contract already deployed and audited by SpyWolf, opening after the TGE: stake JOOB, earn JOOB rewards, 7-day withdrawal delay, no guaranteed yield), 0% fees on PerShare (our audited collective-pool app) for holders above a threshold from the TGE, plus boosts and badges, affiliate rewards in JOOB and Early Escrow points.',
     details: [
       'These features ship progressively and are not guaranteed by a given date. JOOB gives no ownership, profit or revenue right in JoobEscrow, and using JoobEscrow escrows never requires JOOB.',
     ],

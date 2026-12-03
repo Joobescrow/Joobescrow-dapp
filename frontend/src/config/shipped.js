@@ -3,6 +3,7 @@
 import { BSCN_ARTICLE_URL, TELEGRAM_BOT_URL, PUBLIC_API_URL } from './links';
 
 export const SHIPPED = [
+  { date: '2026-12-03', title: 'Escrow fees back for JOOB holders', desc: 'Providers holding JOOB get part of their escrow fee back: 10,000 JOOB for 25%, 50,000 JOOB for 50%, 250,000 JOOB for 100%. Wallet balance, presale allocation and staked JOOB all count, for as long as you hold the tier.', href: '/security#joob-discounts', cta: 'See the fee grid' },
   { date: '2026-12-02', title: 'Pay payment links by card or another chain', desc: 'Opening a payment request link with an empty wallet now offers Pay by card and Funds on another chain directly inside the escrow form, prefilled with the missing amount and returning ready to lock.', href: '/pay', cta: 'Create a payment link' },
   { date: '2026-12-02', title: 'Global withdraw banner and reminders', desc: 'Funds ready to withdraw appear in a banner on every page of the app for one-click withdrawal, on public /u/ profiles, and via Telegram release and reminder alerts.', href: '/app', cta: 'Open the app' },
   { date: '2026-12-02', title: 'Send withdrawn funds to another network', desc: 'Right after a withdrawal on BNB Chain, you can optionally bridge the exact withdrawn amount out to Arbitrum, Base or another supported network without retyping.', href: '/app', cta: 'Open the app' },

@@ -7,6 +7,7 @@ import { ethers } from 'ethers';
 import { useWeb3 } from '../context/Web3Context';
 import { ESCROW_ABI } from '../config/contract';
 import { FEE_TIERS, FEE_PUBLIC_LINE, tierAmountLabel } from '../config/feeTiers';
+import { JOOB_DISCOUNTS_ENABLED, JOOB_DISCOUNT_LINE, JOOB_DISCOUNT_RULES } from '../config/joobDiscounts';
 
 const short = (a) => `${a.slice(0, 6)}...${a.slice(-4)}`;
 
@@ -64,6 +65,11 @@ export default function FeeGridTable() {
       <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: '12px 0 0' }}>
         The client pays no fee. The fee of each escrow is recorded on-chain when it is created and never changes afterwards.
       </p>
+      {JOOB_DISCOUNTS_ENABLED && (
+        <p id="joob-discounts" style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: '10px 0 0' }}>
+          <strong style={{ color: '#a3e635' }}>{JOOB_DISCOUNT_LINE}</strong> {JOOB_DISCOUNT_RULES}
+        </p>
+      )}
     </div>
   );
 }

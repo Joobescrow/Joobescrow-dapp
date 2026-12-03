@@ -6,6 +6,7 @@ import { AUDITS, KYC_URL, PRESALE_ADDRESSES } from '../../../config/presale';
 import { ROADMAP_STEPS, ROADMAP_STATUS_LABEL } from '../../../config/roadmap';
 import { TOKENOMICS, TOKENOMICS_SEGMENTS, fmtM } from '../../../config/tokenomics';
 import { FEE_GRID_TEXT } from '../../../config/feeTiers';
+import { JOOB_DISCOUNT_LINE, JOOB_DISCOUNT_RULES } from '../../../config/joobDiscounts';
 
 export const metadata = {
   title: 'Whitepaper | JoobEscrow',
@@ -219,7 +220,7 @@ export default function WhitepaperPage() {
               </div>
               <div className={styles.card}>
                 <div className={styles.cardTitle}>Fee reductions</div>
-                <div className={styles.cardText}>Providers who stake JOOB pay lower fees, by tier, up to a full fee waiver at the highest tier (with Escrow V5). Staked tokens are locked while the benefit applies.</div>
+                <div className={styles.cardText}>Live now: {JOOB_DISCOUNT_LINE} {JOOB_DISCOUNT_RULES} Escrow V5 will apply these discounts automatically on-chain.</div>
               </div>
               <div className={styles.card}>
                 <div className={styles.cardTitle}>Staking</div>

@@ -46,7 +46,7 @@ export default function ShippedPage() {
       </ul>
 
       <p className={styles.next}>
-        Coming next: Escrow V5, with lower fees for JOOB stakers, then milestone payments. See the <Link href="/roadmap">roadmap</Link>.
+        Coming next: Escrow V5, with JOOB holder discounts applied on-chain, then milestone payments. See the <Link href="/roadmap">roadmap</Link>.
       </p>
     </div>
   );
