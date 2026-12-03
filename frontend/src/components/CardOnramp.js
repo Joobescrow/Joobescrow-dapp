@@ -37,10 +37,31 @@ async function prepare(body) {
   return json.data;
 }
 
-// ETH sur Base pour `usd` dollars (cours fourni par le catalogue LI.FI).
-export function prepareCardOnramp({ receiver, usd, ethPriceUsd }) {
+// Pays du visiteur (route /api/geo) : sans lui, thirdweb prepare un lien pour les Etats-Unis en USD.
+async function visitorCountry() {
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 2500);
+    const res = await fetch('/api/geo', { signal: ctrl.signal, cache: 'no-store' });
+    clearTimeout(t);
+    const { country } = await res.json();
+    return typeof country === 'string' && /^[A-Z]{2}$/.test(country) ? country : null;
+  } catch {
+    return null;
+  }
+}
+
+// ETH sur Base pour `usd` dollars (cours fourni par le catalogue LI.FI), lien adapte au pays du visiteur.
+export async function prepareCardOnramp({ receiver, usd, ethPriceUsd }) {
   const wei = BigInt(Math.floor((usd / ethPriceUsd) * 1e9)) * 10n ** 9n;
-  return prepare({ onramp: CARD_ONRAMP_PROVIDER, chainId: CARD_CHAIN_ID, tokenAddress: NATIVE_ETH, receiver, amount: wei.toString() });
+  const body = { onramp: CARD_ONRAMP_PROVIDER, chainId: CARD_CHAIN_ID, tokenAddress: NATIVE_ETH, receiver, amount: wei.toString() };
+  const country = await visitorCountry();
+  if (!country) return prepare(body);
+  try {
+    return await prepare({ ...body, country });
+  } catch {
+    return prepare(body); // pays refuse par le fournisseur : lien par defaut, Transak redemande le pays
+  }
 }
 
 // Ligne du catalogue LI.FI pour l'ETH natif sur Base.
