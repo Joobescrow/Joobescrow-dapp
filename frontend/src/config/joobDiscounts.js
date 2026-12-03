@@ -25,6 +25,6 @@ export const JOOB_DISCOUNT_GRID_TEXT = JOOB_DISCOUNT_TIERS
 
 export const JOOB_DISCOUNT_RULES =
   'Counted on the wallet that receives the payment: JOOB in the wallet, your presale allocation (locked and unlocked) and staked JOOB. ' +
-  `Valid for as long as you hold the tier. Paid back in the same token from the JoobEscrow Safe: send the deal link to ${JOOB_DISCOUNT_CONTACT}.`;
+  `Valid for as long as you hold the tier. Paid back in the deal's token (USDT or USDC on BNB Chain) from the JoobEscrow Safe: send the deal link to ${JOOB_DISCOUNT_CONTACT}.`;
 
 export const JOOB_DISCOUNT_LINE = `JOOB holders get escrow fees back: ${JOOB_DISCOUNT_GRID_TEXT}.`;
