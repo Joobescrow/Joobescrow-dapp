@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import styles from '../presale/presale.module.css';
-import { TOKENOMICS, TOKENOMICS_SEGMENTS, fmtM } from '../../../config/tokenomics';
+import { TOKENOMICS, TOKENOMICS_SEGMENTS, fmtM, USE_OF_FUNDS } from '../../../config/tokenomics';
 import { LISTING_RULE_TEXT } from '../../../config/presale';
 
 export const metadata = {
@@ -9,13 +9,6 @@ export const metadata = {
   alternates: { canonical: '/tokenomics' },
 };
 
-const USE_OF_FUNDS = [
-  { name: 'PancakeSwap liquidity', pct: 40, text: 'JOOB/stablecoin pool at the listing price below, LP tokens locked 12 months or more.' },
-  { name: 'Product development', pct: 30, text: 'Escrow V5 (holder fee tiers, governance), PerShare V2 and the co-funded escrow, the "as easy as a Web2 app" layer.' },
-  { name: 'Audits & security', pct: 10, text: 'Audits of Escrow V5 and PerShare V2, bug bounty, monitoring.' },
-  { name: 'Growth', pct: 10, text: 'KOL campaigns, listings, partnerships.' },
-  { name: 'Operations & reserve', pct: 10, text: 'Infrastructure, legal, contingencies.' },
-];
 
 function TokenomicsDonut() {
   const R = 15.9155;

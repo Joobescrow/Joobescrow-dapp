@@ -20,3 +20,14 @@ export const TOKENOMICS = [
 export const TOKENOMICS_SEGMENTS = TOKENOMICS.map((t, i) => ({ ...t, start: TOKENOMICS.slice(0, i).reduce((a, x) => a + x.pct, 0) }));
 
 export const fmtM = (pct) => `${((TOTAL_SUPPLY * pct) / 100 / 1e6).toLocaleString('en-US', { maximumFractionDigits: 1 })}M`;
+
+// Utilisation des fonds leves (page /tokenomics, bloc Launch & liquidity de /presale).
+export const USE_OF_FUNDS = [
+  { name: 'PancakeSwap liquidity', pct: 40, text: 'JOOB/stablecoin pool at the listing price below, LP tokens locked 12 months or more.' },
+  { name: 'Product development', pct: 30, text: 'Escrow V5 (holder fee tiers, governance), PerShare V2 and the co-funded escrow, the "as easy as a Web2 app" layer.' },
+  { name: 'Audits & security', pct: 10, text: 'Audits of Escrow V5 and PerShare V2, bug bounty, monitoring.' },
+  { name: 'Growth', pct: 10, text: 'KOL campaigns, listings, partnerships.' },
+  { name: 'Operations & reserve', pct: 10, text: 'Infrastructure, legal, contingencies.' },
+];
+// Part de la levee versee dans le pool PancakeSwap (lue par /presale).
+export const POOL_PCT_OF_RAISE = USE_OF_FUNDS.find((f) => f.name === 'PancakeSwap liquidity').pct;

@@ -22,6 +22,7 @@ import TokenPicker, { TokenLogo } from '../../../components/TokenPicker';
 import { prepareCardOnramp, openOnrampLink, isCardRow } from '../../../components/CardOnramp';
 import { funnel, FUNNEL, usdBand } from '../../../lib/funnel';
 import FeeRefundCard from './FeeRefundCard';
+import LaunchCard from './LaunchCard';
 import { CARD_ONRAMP_ENABLED, CARD_ONRAMP_MIN_USD } from '../../../config/cardOnramp';
 import { useCatalog, NATIVE } from '../../../lib/crosschain/sources';
 import { useRouteQuote, useSourceBalance } from '../../../lib/crosschain/hooks';
@@ -1080,6 +1081,9 @@ export default function PresaleClient() {
             )}
 
           </div>
+
+          {/* Fin de vente, vesting, pool et invendus : ce qui est deja publie, regroupe pres du bouton Buy. */}
+          <LaunchCard endTime={global.endTime} tgeBps={config.tgeBps} vestingDuration={config.vestingDuration} />
 
           {/* Remboursement des frais pour les detenteurs de JOOB : paliers cliquables + calculateur. */}
           <FeeRefundCard

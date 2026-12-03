@@ -12,6 +12,8 @@ import { FEE_TIERS } from '../../../config/feeTiers';
 import { funnel, FUNNEL } from '../../../lib/funnel';
 
 const DEFAULT_MONTHLY_USD = 2000;
+// Liste deroulante sombre : sans ca, Windows affiche les options en blanc sur blanc.
+const OPTION_STYLE = { background: '#0b1218', color: '#fff' };
 const fmt = (n, max = 0) => n.toLocaleString('en-US', { maximumFractionDigits: max });
 const feeLabel = (t) => (t.maxUsdExclusive == null
   ? `$${fmt(t.minUsd)} and more (${t.bps / 100}% fee)`
@@ -78,9 +80,9 @@ export default function FeeRefundCard({ currentPrice, pd, canBuy, onPick }) {
             value={feeTierIdx}
             onChange={(e) => { setFeeTierIdx(Number(e.target.value)); markCalc(); }}
             className={styles.inputField}
-            style={{ display: 'block', width: '100%', marginTop: 4, padding: '8px 10px', textAlign: 'left', fontSize: '0.95rem' }}
+            style={{ display: 'block', width: '100%', marginTop: 4, padding: '8px 10px', textAlign: 'left', fontSize: '0.95rem', colorScheme: 'dark', background: '#0b1218', color: '#fff' }}
           >
-            {FEE_TIERS.map((t, i) => <option key={t.bps} value={i}>{feeLabel(t)}</option>)}
+            {FEE_TIERS.map((t, i) => <option key={t.bps} value={i} style={OPTION_STYLE}>{feeLabel(t)}</option>)}
           </select>
         </label>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
