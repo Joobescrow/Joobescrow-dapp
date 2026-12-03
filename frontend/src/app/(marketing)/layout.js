@@ -32,25 +32,23 @@ export default function MarketingLayout({ children }) {
               </p>
             </div>
 
+            {/* Pied de page allege (03/12/2026) : ordre de priorite investisseur, doublons de la navbar retires. */}
             <div className={styles.footerCol}>
               <h3>Product</h3>
               <Link href="/app">Launch App</Link>
               <Link href="/try">Try it with $1</Link>
-              <Link href="/shipped">What we shipped</Link>
-              <Link href="/compare">Compare</Link>
               <Link href="/business">For business</Link>
-              <Link href="/security">Audits &amp; security</Link>
-              <Link href="/faq">FAQ</Link>
+              <Link href="/compare">Compare</Link>
             </div>
 
             <div className={styles.footerCol}>
               <h3>JOOB token</h3>
               <Link href="/presale">Presale</Link>
-              <Link href="/leaderboard">Leaderboard</Link>
-              <Link href="/tokenomics">Tokenomics</Link>
-              <Link href="/roadmap">Roadmap</Link>
               <Link href="/whitepaper">Whitepaper</Link>
-              <Link href="/airdrop">Airdrop</Link>
+              <Link href="/tokenomics">Tokenomics</Link>
+              <Link href="/security">Audits &amp; security</Link>
+              <Link href="/roadmap">Roadmap</Link>
+              <Link href="/faq">FAQ</Link>
             </div>
 
             <div className={styles.footerCol}>
@@ -59,7 +57,6 @@ export default function MarketingLayout({ children }) {
               <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer">Telegram group</a>
               <a href={X_URL} target="_blank" rel="noopener noreferrer">X (Twitter)</a>
               <a href="mailto:contact@joobescrow.com" title="contact@joobescrow.com">Email</a>
-              <Link href="/media-kit">Media kit</Link>
             </div>
           </div>
 
@@ -72,7 +69,6 @@ export default function MarketingLayout({ children }) {
 
           <div className={styles.footerBottom}>
             <span>© {new Date().getFullYear()} JoobEscrow · Built on BNB Chain</span>
-            <span>Only official site: joobescrow.com · We never DM first</span>
           </div>
         </footer>
         </HideOnFocusPages>
