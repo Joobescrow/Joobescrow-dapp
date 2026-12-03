@@ -38,6 +38,7 @@ export default function MarketingLayout({ children }) {
               <Link href="/try">Try it with $1</Link>
               <Link href="/shipped">What we shipped</Link>
               <Link href="/compare">Compare</Link>
+              <Link href="/business">For business</Link>
               <Link href="/security">Audits &amp; security</Link>
               <Link href="/faq">FAQ</Link>
             </div>

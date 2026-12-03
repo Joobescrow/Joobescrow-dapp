@@ -97,6 +97,12 @@ export default function sitemap() {
       priority: 0.7,
     },
     {
+      url: 'https://www.joobescrow.com/business',
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    },
+    {
       url: 'https://www.joobescrow.com/how-disputes-work',
       lastModified: new Date(),
       changeFrequency: 'monthly',

@@ -10,6 +10,7 @@ import { AUDITS, BSCSCAN, KYC_URL, PRESALE_ADDRESSES } from '../../config/presal
 import { TOKENOMICS, fmtM } from '../../config/tokenomics';
 import { HOME_APP_ENTRIES } from '../../config/appEntry';
 import { FEE_RANGE_TEXT } from '../../config/feeTiers';
+import { JOOB_DISCOUNT_TIERS } from '../../config/joobDiscounts';
 
 // Page orientee vente, epuree : un seul bouton plein par ecran (presale), une seule ligne de preuves
 // sous le hero, le detail sur les pages dediees (/try, /compare, /tokenomics, /roadmap, /security, /faq).
@@ -18,7 +19,7 @@ const PRESALE_PCT = TOKENOMICS.filter((t) => t.name.startsWith('Presale')).reduc
 
 // Utilites du token, reprises de la FAQ « What is JOOB? » (livrees progressivement, sans date garantie).
 const BENEFITS = [
-  { num: '01', title: 'Lower escrow fees', desc: 'Stake JOOB to cut your fees by tier, up to a full waiver at the highest tier (Escrow V5).' },
+  { num: '01', title: 'Lower escrow fees', desc: `Live now: hold JOOB and get your escrow fees back, ${JOOB_DISCOUNT_TIERS.map((t) => `${t.pct}%`).join(', ').replace(/, ([^,]*)$/, ' or $1')} by tier, from ${JOOB_DISCOUNT_TIERS[0].minJoob.toLocaleString('en-US')} JOOB. Your presale allocation counts.` },
   { num: '02', title: 'On-chain staking', desc: 'Audited staking contract already deployed, opening after the TGE.' },
   { num: '03', title: 'Governance', desc: 'Vote on new categories, fee tiers and ecosystem grants.' },
 ];
