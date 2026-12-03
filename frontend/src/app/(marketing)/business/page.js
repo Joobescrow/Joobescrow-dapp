@@ -37,6 +37,8 @@ const WHY = [
 ];
 
 const card = 'glass-panel p-5 rounded-xl';
+// Colonnes en style inline : grid-cols-2/4 ne sont pas generees par la config Tailwind du site.
+const feeGrid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 };
 
 export default function BusinessPage() {
   return (
@@ -87,7 +89,7 @@ export default function BusinessPage() {
       <h2 className="text-2xl font-bold mb-4">Fees</h2>
       <div className={`${card} mb-14`}>
         <h3 className="font-bold text-white mb-3">Seller fee by deal size</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+        <div className="mb-6" style={feeGrid}>
           {FEE_TIERS.map((t) => (
             <div key={t.bps} className="rounded-lg border border-gray-700 p-4 text-center">
               <div className="text-gray-400 text-xs mb-1">{tierAmountLabel(t)}</div>
@@ -102,7 +104,7 @@ export default function BusinessPage() {
         {JOOB_DISCOUNTS_ENABLED && (
           <>
             <h3 className="font-bold text-white mb-3">JOOB holders get escrow fees back</h3>
-            <div className="grid grid-cols-3 gap-3 mb-6">
+            <div className="mb-6" style={feeGrid}>
               {JOOB_DISCOUNT_TIERS.map((d) => (
                 <div key={d.minJoob} className="rounded-lg border border-gray-700 p-4 text-center">
                   <div className="text-gray-400 text-xs mb-1">{d.minJoob.toLocaleString('en-US')} JOOB held</div>
