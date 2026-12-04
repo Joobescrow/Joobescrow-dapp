@@ -29,19 +29,20 @@ const getJson = async (env, key, fallback) => {
 };
 const putJson = (env, key, value) => env.TRACK.put(key, JSON.stringify(value));
 
-/** Partenaires actifs, indexes par prefixe (cles `partner:<PREFIXE>` du KV). */
+/**
+ * Partenaires actifs, indexes par prefixe. Prefixes lus dans WEBHOOKS.partners (ou env.WEBHOOK_PARTNERS,
+ * liste separee par des virgules, pour les tests), puis une lecture KV `partner:<PREFIXE>` par partenaire.
+ * Aucun listage du KV (limite de 1 000 par jour en offre gratuite).
+ */
 export async function loadPartners(env) {
   const out = {};
-  let cursor;
-  do {
-    const page = await env.TRACK.list({ prefix: PARTNER_PREFIX, cursor });
-    for (const k of page.keys) {
-      const p = await getJson(env, k.name, null);
-      const prefix = k.name.slice(PARTNER_PREFIX.length);
-      if (p && p.active !== false && p.url && p.secret && WEBHOOKS.prefixPattern.test(prefix)) out[prefix] = p;
-    }
-    cursor = page.list_complete ? undefined : page.cursor;
-  } while (cursor);
+  const prefixes = env.WEBHOOK_PARTNERS != null ? String(env.WEBHOOK_PARTNERS).split(',') : WEBHOOKS.partners;
+  for (const raw of prefixes) {
+    const prefix = String(raw).trim().toUpperCase();
+    if (!WEBHOOKS.prefixPattern.test(prefix)) continue;
+    const p = await getJson(env, PARTNER_PREFIX + prefix, null);
+    if (p && p.active !== false && p.url && p.secret) out[prefix] = p;
+  }
   return out;
 }
 

@@ -44,9 +44,12 @@ export const WITHDRAW_REMINDER = {
 // Webhooks partenaires (marketplaces) : un escrow appartient au partenaire dont le prefixe ouvre
 // la reference du lien de paiement (ex. ref=DOMX-12345 pour le prefixe DOMX). La reference est gravee
 // dans le calldata de creation (JOOBREF:), sans toucher au contrat V4.
-// Partenaires dans le KV TRACK : cle `partner:<PREFIXE>` = { name, url, secret, active }, index `partners`.
+// Partenaires dans le KV TRACK : cle `partner:<PREFIXE>` = { name, url, secret, active }.
+// Liste des prefixes actifs dans `partners` ci-dessous (04/12/2026) : plus de listage du KV chaque minute,
+// qui depassait les 1 000 listages par jour de l'offre gratuite. Nouveau partenaire = ajouter son prefixe et redeployer.
 export const WEBHOOKS = {
   enabled: true,
+  partners: [],
   // Le $1 de demo est inclus : un partenaire peut tester son integration sans frais.
   includeDemo: true,
   events: ['created', 'accepted', 'completed', 'disputed', 'resolved', 'cancelled', 'deadline'],

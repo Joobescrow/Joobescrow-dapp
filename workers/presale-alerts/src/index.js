@@ -388,7 +388,10 @@ async function run(env, store, tbStore = null, feedStore = null, errStore = null
   await store.put(JSON.stringify({ block: scannedTo.toString(), sent: [], ownerSent: [], raised: nextRaised }));
 }
 
-// Curseur en KV : ancien stockage, garde a jour en copie pour le mode secours.
+// Curseur en KV : ancien stockage, garde a jour en copie pour le mode secours (au plus une fois par heure ;
+// en secours, les achats de la derniere heure peuvent etre realertes, aucun n'est oublie).
+const KV_COPY_EVERY_MS = 3600_000;
+const KV_COPY_AT_KEY = 'kvCopyAt';
 const kvStore = (env) => ({
   get: () => env.STATE.get(CURSOR_KEY),
   put: (value) => env.STATE.put(CURSOR_KEY, value),
@@ -410,8 +413,15 @@ export class AlertsRunner extends DurableObject {
         get: async () => (await this.ctx.storage.get(CURSOR_KEY)) ?? (await kv.get()) ?? null,
         put: async (value) => {
           await this.ctx.storage.put(CURSOR_KEY, value);
-          // Copie pour le mode secours ; un echec (quota KV) ne bloque pas les alertes.
-          await kv.put(value).catch((err) => console.warn(`KV copy: ${err.message}`));
+          // Copie pour le mode secours, au plus une fois par heure (04/12/2026) : une ecriture par minute
+          // depassait les 1 000 ecritures KV par jour de l'offre gratuite. Un echec ne bloque pas les alertes.
+          const now = Date.now();
+          const lastCopy = (await this.ctx.storage.get(KV_COPY_AT_KEY)) ?? 0;
+          if (now - lastCopy >= KV_COPY_EVERY_MS) {
+            await kv.put(value)
+              .then(() => this.ctx.storage.put(KV_COPY_AT_KEY, now))
+              .catch((err) => console.warn(`KV copy: ${err.message}`));
+          }
         },
       };
       const tbStore = {

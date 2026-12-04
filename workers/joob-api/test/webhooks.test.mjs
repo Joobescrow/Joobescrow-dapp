@@ -21,6 +21,7 @@ ok(prefixOf('domx-1') === 'DOMX' && prefixOf('NOPREFIX') === null && prefixOf('-
 const store = new Map();
 const env = {
   RPC_URLS: 'https://bsc-rpc.publicnode.com',
+  WEBHOOK_PARTNERS: 'TEST',
   TRACK: {
     get: async (k) => store.get(k) ?? null,
     put: async (k, v) => { store.set(k, v); },

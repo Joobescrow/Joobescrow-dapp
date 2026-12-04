@@ -16,3 +16,4 @@ const value = JSON.stringify({ name, url, secret, active: true, since: new Date(
 console.log(`Partenaire ${name}, prefixe ${prefix} : ses liens de paiement utilisent ref=${prefix}-<numero de commande>.`);
 console.log(`\nSecret de signature (a transmettre au partenaire en prive, une seule fois) :\n${secret}`);
 console.log(`\nCommande a lancer dans workers/joob-api :\nnpx wrangler kv key put --binding TRACK "partner:${prefix}" '${value}' --remote`);
+console.log(`\nPuis ajouter "${prefix}" a WEBHOOKS.partners dans src/config.js et redeployer (npx wrangler deploy).`);
