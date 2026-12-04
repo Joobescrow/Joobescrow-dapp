@@ -40,10 +40,9 @@ export default function SecurityBanner() {
 
   if (!niche || isStoredDismissed || localDismissed) return null;
 
-  const chainId = process.env.NEXT_PUBLIC_CHAIN_ID || '56';
-  const explorerUrl = chainId === '56'
-    ? `https://bscscan.com/address/${niche.contractAddress}`
-    : `https://testnet.bscscan.com/address/${niche.contractAddress}`;
+  // Lien vers la liste des contrats actifs (04/12/2026) : la niche par defaut (influence) et les niches 8 %
+  // pointaient vers des contrats retires de la grille 5/3/2.
+  const contractsUrl = '/security#contracts';
 
   return (
     <div className="security-banner">
@@ -63,7 +62,7 @@ export default function SecurityBanner() {
           <span className="security-banner-sep">·</span>
           <a href="https://app.safe.global/home?safe=bnb:0x872F979aa868145bE3c3A6EA787614BE2A18C7f7" target="_blank" rel="noreferrer">Multisig Safe</a>
           <span className="security-banner-sep">·</span>
-          <a href={explorerUrl} target="_blank" rel="noreferrer">BscScan Contract</a>
+          <a href={contractsUrl}>Our contracts</a>
         </span>
       </div>
       <button type="button" onClick={handleDismiss} className="security-banner-close" aria-label="Dismiss security notice">

@@ -1634,3 +1634,16 @@
 .payMethod:hover { color: #ecfccb; }
 .payMethodActive { background: rgba(34, 197, 94, 0.16); color: #bef264; box-shadow: inset 0 0 0 1px rgba(163, 230, 53, 0.45); }
 .cardNote { font-size: 0.78rem; color: #94a3b8; margin: 6px 0 12px; line-height: 1.45; }
+
+/* Resume prix sur mobile, au-dessus du formulaire (04/12/2026). */
+.mobilePriceStrip { display: none; }
+@media (max-width: 1024px) {
+  .mobilePriceStrip {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px;
+    max-width: 1024px; margin: 0 auto 14px; padding: 10px 14px; border-radius: 12px;
+    background: rgba(163, 230, 53, 0.06); border: 1px solid rgba(163, 230, 53, 0.3);
+    color: #cbd5e1; font-size: 0.86rem;
+  }
+  .mobilePriceStrip b { color: #fff; }
+  .mobilePriceStrip .mobilePriceAccent { color: #a3e635; }
+}

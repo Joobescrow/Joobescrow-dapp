@@ -1409,3 +1409,19 @@
 .appCard .eraDesc { flex: 1; }
 .appCta { margin-top: 18px; font-weight: 700; color: #a3e635; font-size: 0.95rem; }
 @media (max-width: 900px) { .appGrid { grid-template-columns: 1fr; gap: 16px; } }
+
+/* Header fixe en haut (04/12/2026) : bande pleine largeur, le header garde sa largeur max. */
+.headerBar {
+  position: sticky; top: 0; z-index: 70;
+  background: rgba(5, 8, 10, 0.88);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+/* Menu mobile plus long que l'ecran : il defile dans le header fixe. */
+.mobileMenu { max-height: calc(100vh - 72px); overflow-y: auto; }
+/* /presale : liens de verification entre le logo et le wallet ; 2e ligne defilante sur mobile. */
+.focusLinks { display: flex; gap: 22px; align-items: center; }
+@media (max-width: 760px) {
+  .focusHeader { flex-wrap: wrap; row-gap: 8px; }
+  .focusLinks { order: 3; width: 100%; gap: 18px; overflow-x: auto; white-space: nowrap; font-size: 0.88rem; padding-bottom: 2px; }
+}

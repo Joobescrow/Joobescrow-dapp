@@ -765,6 +765,13 @@ export default function PresaleClient() {
       </div>
 
       {/* ── Onglet Purchase : carte d'achat + etat de la vente ───── */}
+      {/* Mobile (04/12/2026) : prix et prochain palier au-dessus du formulaire, sinon visibles tout en bas. */}
+      {tab === 'purchase' && isLive && !soldOut && (
+        <div className={styles.mobilePriceStrip}>
+          <span>Price <b className={styles.mobilePriceAccent}>${fmtUsd(currentPrice, pd)}</b></span>
+          <span>Next <b>${fmtUsd(nextPrice, pd)}</b> in <b>{nextStepRemaining > 0n ? fmtDhms(Number(nextStepRemaining)) : 'imminent'}</b></span>
+        </div>
+      )}
       <div className={styles.presaleGrid} style={tab === 'purchase' ? { alignItems: 'start' } : { display: 'none' }}>
         {/* Left: Glass Buy Card */}
         {/* Colonne droite : carte d'achat puis lancement ; colonne gauche : statut puis remboursement (longueurs proches). */}

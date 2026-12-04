@@ -11,6 +11,13 @@ import { useWeb3 } from '../context/Web3Context';
 
 // Pages d'achat isolees : header reduit au logo et au wallet, sans menu.
 export const FOCUS_PATHS = ['/presale'];
+// Barre legere de verification sur /presale (04/12/2026) : l'investisseur verifie sans quitter le tunnel.
+const FOCUS_LINKS = [
+  { href: '/tokenomics', label: 'Tokenomics' },
+  { href: '/security', label: 'Security' },
+  { href: '/whitepaper', label: 'Whitepaper' },
+  { href: '/faq', label: 'FAQ' },
+];
 
 
 // Menu court (revamp 03/12/2026) : Learn + 2 liens, puis boutons Presale et Launch App.
@@ -101,11 +108,17 @@ export default function MarketingHeader() {
 
   if (FOCUS_PATHS.includes(pathname)) {
     return (
-      <header className={styles.header} style={{ justifyContent: 'space-between' }}>
+      <div className={styles.headerBar}>
+      <header className={`${styles.header} ${styles.focusHeader}`} style={{ justifyContent: 'space-between' }}>
         <Link href="/" className={styles.logoContainer}>
           <img src="/logo.svg" alt="JoobEscrow Logo" className={styles.logoImg} />
           <span className={styles.logoText}>JoobEscrow</span>
         </Link>
+        <nav className={styles.focusLinks} aria-label="Verify">
+          {FOCUS_LINKS.map((l) => (
+            <Link key={l.href} href={l.href} className={styles.navLink}>{l.label}</Link>
+          ))}
+        </nav>
         <div className={styles.navRight}>
           {account ? (
             <>
@@ -123,10 +136,12 @@ export default function MarketingHeader() {
           )}
         </div>
       </header>
+      </div>
     );
   }
 
   return (
+    <div className={styles.headerBar}>
     <header className={styles.header} ref={ref}>
       <Link href="/" className={styles.logoContainer}>
         <img src="/logo.svg" alt="JoobEscrow Logo" className={styles.logoImg} />
@@ -174,5 +189,6 @@ export default function MarketingHeader() {
         </nav>
       )}
     </header>
+    </div>
   );
 }
