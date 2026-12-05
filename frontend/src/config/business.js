@@ -5,7 +5,7 @@ export const WEBHOOK_EXAMPLE_PREFIX = 'SHOP';
 
 export const BUSINESS_AUDIENCES = [
   { title: 'Domain and website marketplaces', text: 'Buyer and seller do not know each other. The funds wait in escrow until the transfer is confirmed.' },
-  { title: 'Audit and dev agencies', text: 'Clients pay upfront without fear, the agency is paid on delivery, milestone by milestone.' },
+  { title: 'Audit and dev agencies', text: 'Clients pay upfront without fear, the agency is paid on delivery. For longer projects, one escrow per milestone.' },
   { title: 'OTC desks and P2P traders', text: 'Large amounts between strangers, settled by a contract instead of a middleman.' },
 ];
 
