@@ -5,6 +5,8 @@
 // resolveStaleDispute (50/50 apres staleDisputeTimeout = 30 jours) ; withdraw non bloque par la pause.
 import { FEE_GRID_TEXT } from './feeTiers';
 import { JOOB_DISCOUNT_LINE, JOOB_DISCOUNT_RULES } from './joobDiscounts';
+import { LISTING_RULE_TEXT } from './presale';
+import { POOL_PCT_OF_RAISE } from './tokenomics';
 
 export const FAQ = [
   {
@@ -101,7 +103,7 @@ FAQ.push(
   {
     id: 'presale-claim',
     q: 'When can I claim my presale tokens?',
-    summary: 'When the sale ends, 20% of your allocation becomes claimable on the presale page. The remaining 80% unlocks linearly over 180 days, and claims cannot be paused.',
+    summary: 'The sale currently ends on January 13, 2027 at 13:59 UTC. Anyone can then finalize it on-chain, and 20% of your allocation becomes claimable on the presale page. The remaining 80% unlocks every second over 180 days, and claims cannot be paused.',
   },
   {
     id: 'presale-claim-email',
@@ -121,7 +123,7 @@ FAQ.push(
   {
     id: 'presale-listing',
     q: 'Will JOOB be tradable after the sale?',
-    summary: 'A JOOB/USDT pool on PancakeSwap is planned right after the sale, at the listing price set by the public rule on our Tokenomics page. After that the market sets the price, which may be lower than what you paid: only contribute what you can afford to lose.',
+    summary: `A JOOB/USDT pool on PancakeSwap is planned right after the sale: ${POOL_PCT_OF_RAISE}% of the funds raised go to the pool, and the LP tokens are locked 12 months or more. Planned pool price: ${LISTING_RULE_TEXT}. Unsold presale tokens are burned in a public on-chain transaction. After that the market sets the price, which may be lower than what you paid: only contribute what you can afford to lose.`,
   },
   {
     id: 'presale-eligibility',
