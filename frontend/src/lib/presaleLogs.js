@@ -62,6 +62,7 @@ export async function fairShare(p, nowSec = Math.floor(Date.now() / 1000)) {
   if (nowSec < startSec) return { ...base, entries: [], started: false };
   // Achats verifies (instantane + blocs suivants lus un par un, somme = totalRaised) : voir verifiedBuys.
   const all = await verifiedBuys(p);
+  const endSec = SALES_BONUS.end ? Date.parse(SALES_BONUS.end) / 1000 : Infinity;
   const buys = all.filter((b) => b.time >= startSec);
   // Montant leve avant le premier achat de la periode.
   let raised = all.filter((b) => b.time < startSec).reduce((s, b) => s + b.usd, 0);
@@ -70,7 +71,7 @@ export async function fairShare(p, nowSec = Math.floor(Date.now() / 1000)) {
   for (const b of buys) if (!TEAM.has(b.buyer)) bought.set(b.buyer, (bought.get(b.buyer) || 0) + b.usd);
   const byWallet = new Map();
   for (const b of buys) {
-    const eligible = raised < SALES_BONUS.capRaisedUsd && !TEAM.has(b.buyer);
+    const eligible = b.time < endSec && raised < SALES_BONUS.capRaisedUsd && !TEAM.has(b.buyer);
     raised += b.usd;
     if (!eligible) continue;
     const w = byWallet.get(b.buyer) || { address: b.buyer, usd: 0 };
@@ -81,7 +82,7 @@ export async function fairShare(p, nowSec = Math.floor(Date.now() / 1000)) {
     .map((w) => ({ address: w.address, joob: Math.floor(w.usd * SALES_BONUS.joobPerUsd), label: `$${w.usd.toLocaleString('en-US', { maximumFractionDigits: 2 })} bought` }))
     .sort((a, b) => b.joob - a.joob);
   const buyers = [...bought].map(([address, usd]) => ({ address, usd: Math.round(usd * 100) / 100 }));
-  return { ...base, entries, buyers, started: true, capReached: raised >= SALES_BONUS.capRaisedUsd, updatedAt: nowSec };
+  return { ...base, entries, buyers, started: true, capReached: raised >= SALES_BONUS.capRaisedUsd, ended: nowSec >= endSec, end: SALES_BONUS.end || null, updatedAt: nowSec };
 }
 
 // RPC : cote serveur, la cle NodeReal privee (BSC_LOGS_RPC_URL, variable Vercel non publique) passe en premier.
@@ -174,7 +175,7 @@ export async function leaderboard(p, cfg, nowSec = Math.floor(Date.now() / 1000)
     allTime: allTime.slice(0, 10).map(pub),
     week: { number: weekNumber, start: wStart, end: wEnd, ended: weekEnded, final: finalWeek, volume: r2(weekVolume), pool: r2(pool), prorata, topN: TOP_BUYERS.topN, rows: weekRows },
     referrers: {
-      contest: contest ? { name: contest.name, start: contest.start, end: contest.end, ended: nowSec >= cEnd, prizes: contest.prizes, rules: contest.rules, rulesUrl: contest.rulesUrl, last: !!contest.last, minUsdForUsdtPrize: contest.minUsdForUsdtPrize } : null,
+      contest: contest ? { name: contest.name, start: contest.start, end: contest.end, ended: nowSec >= cEnd, prizes: contest.prizes, rules: contest.rules, rulesUrl: contest.rulesUrl, last: !!contest.last, minUsdForUsdtPrize: contest.minUsdForUsdtPrize, result: contest.result || null } : null,
       rows: referrers.slice(0, 10).map(pub),
     },
   };

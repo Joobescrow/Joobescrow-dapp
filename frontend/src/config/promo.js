@@ -29,6 +29,8 @@ export const SALES_BONUS = {
   start: '2026-11-05T13:00:00Z',
   // Premier bloc BSC a partir de `start` (verifie le 24/11/2026) : evite la recherche par dichotomie.
   startBlock: 131821014,
+  // 07/12/2026 : arret decide par l'utilisateur. Achats apres `end` exclus.
+  end: '2026-12-07T14:00:00Z',
   joobPerUsd: 5,
   capRaisedUsd: 25000,
   // Mise a jour de la liste a heures fixes (UTC), pour limiter les lectures du RPC d'archive.
@@ -63,6 +65,7 @@ export const REFRESH_LABEL = `${SALES_BONUS.refreshHoursUtc.map((h) => `${String
 /** Bonus actif a nowSec si le montant leve (USD, Number) est encore sous le plafond, sinon null. */
 export function activeSalesBonus(nowSec, raisedUsd, bonus = SALES_BONUS) {
   const start = Date.parse(bonus.start) / 1000;
-  if (Number(nowSec) < start || raisedUsd >= bonus.capRaisedUsd) return null;
+  const end = bonus.end ? Date.parse(bonus.end) / 1000 : Infinity;
+  if (Number(nowSec) < start || Number(nowSec) >= end || raisedUsd >= bonus.capRaisedUsd) return null;
   return { ...bonus, leftUsd: bonus.capRaisedUsd - raisedUsd };
 }

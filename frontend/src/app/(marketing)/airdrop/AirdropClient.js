@@ -39,7 +39,9 @@ export default function AirdropClient({ campaigns: frozen }) {
           entries: d.entries || [],
           labelHeader: 'Bought',
           unavailable: Boolean(d.error),
-          rule: `${SALES_BONUS.joobPerUsd} bonus JOOB for every $1 bought, any amount, from ${startLabel} until $${SALES_BONUS.capRaisedUsd / 1000}K raised.${d.capReached ? ' Target reached, the list is final.' : ''}`,
+          rule: d.ended
+            ? `${SALES_BONUS.joobPerUsd} bonus JOOB for every $1 bought, any amount, from ${startLabel} to ${new Date(SALES_BONUS.end).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })}. Closed, the list is final.`
+            : `${SALES_BONUS.joobPerUsd} bonus JOOB for every $1 bought, any amount, from ${startLabel} until $${SALES_BONUS.capRaisedUsd / 1000}K raised.${d.capReached ? ' Target reached, the list is final.' : ''}`,
           delivery: 'From the Airdrop allocation, delivered at TGE with the presale vesting: 20% at the end of the sale, then linear over 180 days.',
         });
         setTab('fair-share');

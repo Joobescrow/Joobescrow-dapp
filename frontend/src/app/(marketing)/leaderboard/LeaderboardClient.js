@@ -1,5 +1,6 @@
 'use client';
 
+import { TOP_BUYERS } from '../../../config/leaderboard';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import styles from '../airdrop/airdrop.module.css';
@@ -107,7 +108,13 @@ export default function LeaderboardClient() {
             <div style={{ marginTop: 14 }}>
               <Table rows={week.rows} cols={[
                 { h: 'Bought', v: (r) => `${usd(r.usd)} USDT` },
-                { h: 'Prize', cls: 'amount', v: (r, i) => (i < week.topN ? `${usd(r.prize)} USDT` : '') },
+                { h: 'Prize', cls: 'amount', v: (r, i) => {
+                  if (i >= week.topN) return '';
+                  const tx = week.ended && TOP_BUYERS.finalPayouts ? TOP_BUYERS.finalPayouts[r.address.toLowerCase()] : null;
+                  return tx
+                    ? <a href={`https://bscscan.com/tx/${tx}`} target="_blank" rel="noopener noreferrer" style={{ color: '#a3e635' }}>{usd(r.prize)} USDT paid ↗</a>
+                    : `${usd(r.prize)} USDT`;
+                } },
               ]} />
             </div>
           </>
@@ -127,7 +134,7 @@ export default function LeaderboardClient() {
                   {c.prizes.map((p, i) => <div key={p}><span>{['1st', '2nd', '3rd'][i]}</span><b>{p}</b></div>)}
                 </div>
                 {c.ended ? (
-                  <p className={styles.sub} style={{ marginTop: 14, marginBottom: 0 }}>Contest closed. Final results are announced in our Telegram group.</p>
+                  <p className={styles.sub} style={{ marginTop: 14, marginBottom: 0 }}>{c.result || 'Contest closed. Final results are announced in our Telegram group.'}</p>
                 ) : (
                   <p className={styles.sub} style={{ marginTop: 14, marginBottom: 0 }}>Ends in <b style={{ color: '#a3e635' }}><Countdown end={Date.parse(c.end) / 1000} /></b>. Your link also earns 2% in JOOB on every purchase it brings.</p>
                 )}
