@@ -46,6 +46,7 @@ export const ROADMAP_PHASES = [
       { title: 'As easy as a Web2 app', status: 'done', items: 'Live since November 23, 2026: sign in with email or Google, no seed phrase to start, and install the app on the home screen of your phone. Wallets work as before, with the same on-chain security.' },
       { title: 'Expansion', status: 'now', items: 'Already live: a public read-only API, a pay button any website can add, a PDF receipt for every escrow, a bridge to move USDT or USDC in and out of BNB Chain from 6 other networks, and card payments for the presale and escrows (Transak, from $10). Next: one-click deposits from any chain (Escrow V5), JoobEscrow contracts on more networks and invoices for every deal.' },
       { title: 'Joob ecosystem: co-funded escrow', items: 'With PerShare V2: several sponsors pool funds and open one JoobEscrow escrow, paid only on delivery; refunds return pro-rata in the same currency. Built on Escrow V5, audited before launch.' },
+      { title: 'PerShare Distributor', items: 'A separate contract that reads PerShare contributions and pays them back pro-rata: USDT returns to contributors and several distribution rounds of the same token, which the first PerShare contract cannot do. Built on OpenZeppelin, audited before launch.' },
       { title: 'JOOB governance', items: 'JOOB holders vote on protocol decisions: new categories, fee tiers, ecosystem grants. Off-chain votes first, then on-chain governance, and staked arbitrators to settle disputes.' },
     ],
   },
