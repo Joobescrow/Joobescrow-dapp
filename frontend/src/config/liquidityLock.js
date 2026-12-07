@@ -16,7 +16,7 @@ export const LIQUIDITY_LOCK = {
     { id: 2088197, amount: 638.314 },
     { id: 2088213, amount: 218.1 },
     { id: 2119430, amount: 28.2808 }, // 28/11/2026 : frais d'escrow collectes, bloques depuis le Safe
-    // 07/12/2026 : reserve de lancement (liquidite ou soutien du marche au listing), depuis le wallet marketing 0x5504.
+    // 07/12/2026 : reserve de lancement (usage decide au listing, non annonce publiquement), depuis le wallet marketing 0x5504.
     // Deblocage on-chain 13/01/2027 16:00:00 UTC (1799856000), une heure apres les autres.
     { id: 2124204, amount: 1014.0154, kind: 'reserve', unlockLabel: 'January 13, 2027' },
   ],
