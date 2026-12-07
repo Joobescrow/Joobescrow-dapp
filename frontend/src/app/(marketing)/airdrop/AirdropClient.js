@@ -105,7 +105,7 @@ export default function AirdropClient({ campaigns: frozen }) {
       </div>
       {/* Regle du 02/12/2026 : sous le seuil de listing, les airdrops gratuits demarrent 1 mois apres le TGE. */}
       <div className={styles.tgNotice} role="note">
-        <strong>Vesting start:</strong> if the presale raises less than {LISTING_RULE.threshold.toLocaleString('en-US')} USDT, free airdrops (Zealy, Meme Contest, Pin &amp; Prove) start vesting 1 month after TGE, so the pool and the price can form without immediate selling from free rewards. Buyer bonuses (Fair Share, Flash Weekend) and Airdrop Booster winners follow the presale schedule in all cases.
+        <strong>Vesting start:</strong> if the presale raises less than {LISTING_RULE.threshold.toLocaleString('en-US')} USDT, free airdrops (Zealy, Meme Contest) start vesting 1 month after TGE, so the pool and the price can form without immediate selling from free rewards. Buyer bonuses (Fair Share, Flash Weekend) and Airdrop Booster winners follow the presale schedule in all cases.
       </div>
       {/* Airdrop Booster : recompense multipliee pour les laureats qui achetent dans la presale */}
       <div className={styles.booster} role="note">
