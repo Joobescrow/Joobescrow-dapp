@@ -1051,7 +1051,7 @@ export default function PresaleClient() {
                 <div className={styles.raisedLabel}>Total raised</div>
                 <div className={styles.raisedValue}>${fmtNum(Number(ethers.formatUnits(global.totalRaised, pd)), 0)}</div>
                 <div className={styles.targetText}>
-                  <Link href="/security#liquidity-lock" style={{ color: '#a3e635', fontWeight: 700 }}>{fmtNum(lockedTotal(), 0)} USDT already locked by the team →</Link>
+                  <Link href="/security#liquidity-lock" style={{ color: '#a3e635', fontWeight: 700 }}>{fmtNum(Math.floor(lockedTotal()), 0)} USDT already locked by the team →</Link>
                 </div>
                 <div className={styles.targetText}>
                   <Link href="/leaderboard" style={{ color: '#a3e635', fontWeight: 700 }}>

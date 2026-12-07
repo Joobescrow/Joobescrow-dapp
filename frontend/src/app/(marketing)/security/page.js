@@ -5,7 +5,7 @@ import dict from '../../../i18n/en.json';
 import { allInstances } from '../../../config/instances';
 import GovernanceTransparency from '../../../components/GovernanceTransparency';
 import { AUDITS, KYC_URL, PRESALE_ADDRESSES } from '../../../config/presale';
-import { LIQUIDITY_LOCK, lockUrl, liquidityTotal, reserveTotal } from '../../../config/liquidityLock';
+import { LIQUIDITY_LOCK, lockUrl, lockedTotal, liquidityTotal, reserveTotal } from '../../../config/liquidityLock';
 import { TEAM, TEAM_LOCATION, SAFE_SIGNERS, OFFICIAL_ADMINS } from '../../../config/team';
 import CopyButton from '../../../components/CopyButton';
 import FeeGridTable from '../../../components/FeeGridTable';
@@ -258,7 +258,7 @@ export default function SecurityPage() {
         <div id="liquidity-lock" className="glass-panel" style={{ marginTop: '30px', padding: 'clamp(20px, 4vw, 36px)' }}>
           <h2 style={{ color: '#fff', marginBottom: '10px' }}>Launch Liquidity Lock</h2>
           <p style={{ color: 'var(--text-secondary)', marginBottom: '18px', lineHeight: 1.6 }}>
-            The team has locked <strong style={{ color: '#bef264' }}>{liquidityTotal().toLocaleString('en-US', { maximumFractionDigits: 2 })} {LIQUIDITY_LOCK.token}</strong> of its own funds on PinkLock for the PancakeSwap launch liquidity. The locks are owned by our 3-of-5 Safe, so no single person can unlock them, and they unlock on {LIQUIDITY_LOCK.unlockLabel}, right after the presale closes. On top of that, a listing reserve of <strong style={{ color: '#bef264' }}>{reserveTotal().toLocaleString('en-US', { maximumFractionDigits: 2 })} {LIQUIDITY_LOCK.token}</strong> is locked the same way and set aside for the listing. We add to it over time: every lock is public and verifiable.
+            The team has locked <strong style={{ color: '#bef264' }}>{liquidityTotal().toLocaleString('en-US', { maximumFractionDigits: 2 })} {LIQUIDITY_LOCK.token}</strong> of its own funds on PinkLock for the PancakeSwap launch liquidity. The locks are owned by our 3-of-5 Safe, so no single person can unlock them, and they unlock on {LIQUIDITY_LOCK.unlockLabel}, right after the presale closes. On top of that, a listing reserve of <strong style={{ color: '#bef264' }}>{reserveTotal().toLocaleString('en-US', { maximumFractionDigits: 2 })} {LIQUIDITY_LOCK.token}</strong> is locked the same way and set aside for the listing. Total locked by the team: <strong style={{ color: '#bef264' }}>{lockedTotal().toLocaleString('en-US', { maximumFractionDigits: 2 })} {LIQUIDITY_LOCK.token}</strong> across {LIQUIDITY_LOCK.locks.length} public locks. We add to it over time: every lock is public and verifiable.
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {LIQUIDITY_LOCK.locks.map((l) => (
