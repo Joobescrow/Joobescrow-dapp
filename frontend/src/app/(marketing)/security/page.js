@@ -5,7 +5,7 @@ import dict from '../../../i18n/en.json';
 import { allInstances } from '../../../config/instances';
 import GovernanceTransparency from '../../../components/GovernanceTransparency';
 import { AUDITS, KYC_URL, PRESALE_ADDRESSES } from '../../../config/presale';
-import { LIQUIDITY_LOCK, lockUrl, lockedTotal } from '../../../config/liquidityLock';
+import { LIQUIDITY_LOCK, lockUrl, liquidityTotal, reserveTotal } from '../../../config/liquidityLock';
 import { TEAM, TEAM_LOCATION, SAFE_SIGNERS, OFFICIAL_ADMINS } from '../../../config/team';
 import CopyButton from '../../../components/CopyButton';
 import FeeGridTable from '../../../components/FeeGridTable';
@@ -258,14 +258,14 @@ export default function SecurityPage() {
         <div id="liquidity-lock" className="glass-panel" style={{ marginTop: '30px', padding: 'clamp(20px, 4vw, 36px)' }}>
           <h2 style={{ color: '#fff', marginBottom: '10px' }}>Launch Liquidity Lock</h2>
           <p style={{ color: 'var(--text-secondary)', marginBottom: '18px', lineHeight: 1.6 }}>
-            The team has locked <strong style={{ color: '#bef264' }}>{lockedTotal().toLocaleString('en-US', { maximumFractionDigits: 2 })} {LIQUIDITY_LOCK.token}</strong> of its own funds on PinkLock for the PancakeSwap launch liquidity. The locks are owned by our 3-of-5 Safe, so no single person can unlock them, and they unlock on {LIQUIDITY_LOCK.unlockLabel}, right after the presale closes. We add to it over time: every lock is public and verifiable.
+            The team has locked <strong style={{ color: '#bef264' }}>{liquidityTotal().toLocaleString('en-US', { maximumFractionDigits: 2 })} {LIQUIDITY_LOCK.token}</strong> of its own funds on PinkLock for the PancakeSwap launch liquidity. The locks are owned by our 3-of-5 Safe, so no single person can unlock them, and they unlock on {LIQUIDITY_LOCK.unlockLabel}, right after the presale closes. On top of that, a listing reserve of <strong style={{ color: '#bef264' }}>{reserveTotal().toLocaleString('en-US', { maximumFractionDigits: 2 })} {LIQUIDITY_LOCK.token}</strong> is locked the same way, to support the market at listing, as liquidity or as market purchases. We add to it over time: every lock is public and verifiable.
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {LIQUIDITY_LOCK.locks.map((l) => (
               <div key={l.id} style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 12px', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.4)', padding: '12px 16px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)' }}>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ color: '#fff', fontWeight: 'bold', fontSize: '0.95rem' }}>PinkLock #{l.id}</div>
-                  <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', fontVariantNumeric: 'tabular-nums' }}>{l.amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} {LIQUIDITY_LOCK.token} · owner: Safe · unlocks {LIQUIDITY_LOCK.unlockLabel}</div>
+                  <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', fontVariantNumeric: 'tabular-nums' }}>{l.amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} {LIQUIDITY_LOCK.token}{l.kind === 'reserve' ? ' · listing reserve' : ''} · owner: Safe · unlocks {LIQUIDITY_LOCK.unlockLabel}</div>
                 </div>
                 <Link href={lockUrl(l.id)} target="_blank" className="btn btn-outline" style={{ padding: '6px 14px', fontSize: '0.8rem' }}>
                   View lock ↗
