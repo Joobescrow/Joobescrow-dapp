@@ -16,26 +16,19 @@ export default function FeeRefundCard({ currentPrice, pd, canBuy, onPick }) {
   return (
     <div className={styles.statusCard}>
       <div className={styles.sideCardTitle}>Hold JOOB, get your escrow fees back</div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className={styles.feeTiers}>
         {JOOB_DISCOUNT_TIERS.map((t) => {
           const cost = price > 0 ? Math.ceil(t.minJoob * price * 100) / 100 : null;
           return (
             <button
               key={t.minJoob}
               type="button"
+              className={styles.feeTier}
               disabled={!canBuy || cost == null}
               onClick={() => { funnel(FUNNEL.PRESALE_TIER_PICK, { tier: String(t.minJoob) }); onPick(cost.toFixed(2)); }}
-              style={{
-                display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10,
-                padding: '10px 14px', borderRadius: 12, cursor: canBuy ? 'pointer' : 'default',
-                background: 'rgba(163, 230, 53, 0.06)', border: '1px solid rgba(163, 230, 53, 0.35)', color: '#fff', textAlign: 'left',
-              }}
             >
-              <span>
-                <strong>{fmt(t.minJoob)} JOOB</strong>
-                <span style={{ display: 'block', color: '#a3e635', fontSize: '0.8rem', fontWeight: 700 }}>{t.pct}% of your fees back</span>
-              </span>
-              {cost != null && <span style={{ fontSize: '0.8rem', color: '#cbd5e1', whiteSpace: 'nowrap' }}>Buy {fmt(cost, 2)} USDT</span>}
+              <span className={styles.feeTierLabel}>{fmt(t.minJoob)} JOOB <span>{t.pct}% back</span></span>
+              {cost != null && <span className={styles.feeTierVal}>{fmt(cost, 2)} USDT</span>}
             </button>
           );
         })}
