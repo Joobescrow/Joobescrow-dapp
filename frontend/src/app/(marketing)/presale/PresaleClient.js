@@ -914,7 +914,7 @@ export default function PresaleClient() {
               )}
               {promoBonus > 0n && (
                 <div className={styles.receiveBonusNote}>
-                  + {fmtToken(promoBonus, td)} JOOB weekend bonus, delivered at TGE
+                  + {fmtToken(promoBonus, td)} JOOB {promo.name} (+{promo.bonusBps / 100}%), delivered at TGE
                 </div>
               )}
               {fairShare && fairShareJoob > 0 && (
@@ -924,7 +924,7 @@ export default function PresaleClient() {
               )}
               {promo && promoBonus === 0n && (
                 <div className={styles.promoHint}>
-                  Buy {promo.minUsd} USDT or more to get +{promo.bonusBps / 100}% weekend bonus
+                  Buy {promo.minUsd} USDT or more to get +{promo.bonusBps / 100}% {promo.name}
                 </div>
               )}
             </div>

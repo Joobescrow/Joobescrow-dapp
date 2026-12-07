@@ -27,14 +27,14 @@ export default function PromoBanner({ cta = false, className = '' }) {
       <div className={styles.main}>
         <span className={styles.tag}>{promo.name}</span>
         <span className={styles.title}>
-          +{promo.bonusBps / 100}% extra JOOB on every purchase of {promo.minUsd} USDT or more
+          +{promo.bonusBps / 100}% extra JOOB on every purchase of {promo.minUsd} USDT or more, this week
         </span>
         <span className={styles.fine}>
-          Early buyers get +{promo.earlyBonusBps / 100}% automatically. Bonus from the marketing allocation, no mint, delivered at TGE with the presale vesting.
+          One bonus until the end of the presale. {promo.lastTier ? 'Last week.' : `Drops to +${promo.nextBonusBps / 100}% next Monday.`} From the Airdrop allocation, up to {promo.capJoob.toLocaleString('en-US')} JOOB, first come, first served. Delivered at TGE: 0% at TGE, then linear over {promo.vestingDays} days.
         </span>
       </div>
       <div className={styles.side}>
-        <span className={styles.timerLabel}>Ends in</span>
+        <span className={styles.timerLabel}>{promo.lastTier ? 'Ends in' : 'Bonus drops in'}</span>
         <span className={styles.timer}>
           {pad(Math.floor(s / 86400))}d {pad(Math.floor((s % 86400) / 3600))}h {pad(Math.floor((s % 3600) / 60))}m {pad(s % 60)}s
         </span>
