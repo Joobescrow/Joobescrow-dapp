@@ -20,13 +20,12 @@ const FOCUS_LINKS = [
 ];
 
 
-// Menu court (revamp 03/12/2026) : Learn + 2 liens, puis boutons Presale et Launch App.
+// Menu court (revamp 03/12/2026, Leaderboard dans Learn le 07/12) : Learn + 1 lien, puis boutons Presale et Launch App.
 // mobileOnly : visible seulement dans le menu mobile (Try $1 reste en CTA du hero sur ordinateur).
 // Telegram et X ne sont plus dans l'en-tete ordinateur : pied de page et menu mobile.
 const NAV = [
   { href: '/try', label: 'Try $1', hot: true, mobileOnly: true },
   { href: '/business', label: 'Business' },
-  { href: '/leaderboard', label: 'Leaderboard', dot: true },
 ];
 
 // Point lime : signale une page recente (ex. liste des laureats).
@@ -45,6 +44,7 @@ export const LEARN = [
   { href: '/compare', label: 'Compare' },
   { href: '/faq', label: 'FAQ' },
   { href: '/airdrop', label: 'Airdrop' },
+  { href: '/leaderboard', label: 'Leaderboard' },
 ];
 
 // Un menu ouvert est lie a la page ou il a ete ouvert : changer de page le ferme sans effet.
