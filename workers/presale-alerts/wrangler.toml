@@ -21,6 +21,16 @@ class_name = "AlertsRunner"
 tag = "v1"
 new_sqlite_classes = ["AlertsRunner"]
 
+# Compteur des visites par canal (UTM) des sites joobescrow.com et pershare.org (src/utm.js).
+# Rapport prive : /utm/report?key=<secret UTM_REPORT_KEY>.
+[[durable_objects.bindings]]
+name = "UTM"
+class_name = "UtmCounter"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["UtmCounter"]
+
 # Ancien stockage du curseur, lu une fois pour reprendre ou il en etait.
 [[kv_namespaces]]
 binding = "STATE"

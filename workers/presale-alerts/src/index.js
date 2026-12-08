@@ -1,5 +1,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import { runTopBuyers, liveRanks, rankLine } from './topBuyers.js';
+import { handleUtm } from './utm.js';
+
+export { UtmCounter } from './utm.js';
 
 // Alertes Telegram des achats de la presale JOOB (VestingPresale, BNB Smart Chain).
 // Cron chaque minute : lit totalRaised() ; seulement s'il a bouge, lit les events
@@ -502,6 +505,9 @@ const FEED_ORIGINS = ['https://www.joobescrow.com', 'https://joobescrow.com'];
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // Compteur de visites par canal (utm.js), avant le fil des achats.
+    const utm = await handleUtm(request, env, url);
+    if (utm) return utm;
     const origin = request.headers.get('Origin');
     const headers = {
       'content-type': 'application/json',

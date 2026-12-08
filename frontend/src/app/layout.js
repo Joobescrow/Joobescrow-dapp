@@ -4,6 +4,7 @@ import { ToastProvider } from "../context/ToastContext";
 import { Analytics } from "@vercel/analytics/react";
 import { Suspense } from "react";
 import ReferralTracker from "../components/ReferralTracker";
+import UtmTracker from "../components/UtmTracker";
 
 export const metadata = {
   metadataBase: new URL('https://www.joobescrow.com'),
@@ -37,6 +38,7 @@ export default function RootLayout({ children }) {
           <Suspense fallback={null}>
             <ReferralTracker />
           </Suspense>
+          <UtmTracker />
           <Analytics />
         </ToastProvider>
       </body>
