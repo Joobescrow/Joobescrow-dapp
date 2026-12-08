@@ -175,7 +175,8 @@ export async function leaderboard(p, cfg, nowSec = Math.floor(Date.now() / 1000)
 
   return {
     updatedAt: nowSec,
-    totals: { raised: r2(buys.reduce((s, b) => s + b.usd, 0)), buyers: new Set(buys.map((b) => b.buyer)).size, purchases: buys.length },
+    // Montant leve : tous les achats (egal au totalRaised du contrat). Acheteurs et achats : hors equipe.
+    totals: { raised: r2(buys.reduce((s, b) => s + b.usd, 0)), buyers: new Set(notTeam.map((b) => b.buyer)).size, purchases: notTeam.length },
     allTime: allTime.slice(0, 10).map(pub),
     week: { number: weekNumber, start: wStart, end: wEnd, ended: weekEnded, final: finalWeek, volume: r2(weekVolume), pool: r2(pool), prorata, topN: TOP_BUYERS.topN, rows: weekRows },
     referrers: {
