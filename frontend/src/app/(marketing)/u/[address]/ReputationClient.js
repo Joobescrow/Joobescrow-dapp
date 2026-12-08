@@ -33,7 +33,7 @@ function RoleCard({ title, hint, r }) {
   );
 }
 
-export default function ReputationClient({ address }) {
+export default function ReputationClient({ address, lookupOnly = false }) {
   const { readProvider } = useWeb3();
   const router = useRouter();
   const valid = typeof address === 'string' && ethers.isAddress(address);
@@ -77,7 +77,16 @@ export default function ReputationClient({ address }) {
       <p className={styles.eyebrow}>ESCROW REPUTATION</p>
 
       {!valid ? (
-        <h1 className={styles.title}>This is not a valid wallet address.</h1>
+        lookupOnly ? (
+          <>
+            <h1 className={styles.title}>Check a wallet&apos;s escrow record</h1>
+            <p className={styles.sub}>
+              Completed deals, volume, disputes and counterparties of any wallet, read directly from our smart contracts on BNB Chain. No reviews, no ratings: only on-chain facts.
+            </p>
+          </>
+        ) : (
+          <h1 className={styles.title}>This is not a valid wallet address.</h1>
+        )
       ) : (
         <>
           <h1 className={styles.title}>
@@ -139,7 +148,7 @@ export default function ReputationClient({ address }) {
       )}
 
       <form onSubmit={go} className={styles.lookup}>
-        <input value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="Check another wallet: 0x…" aria-label="Wallet address" />
+        <input value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder={lookupOnly && !valid ? "Wallet address: 0x…" : "Check another wallet: 0x…"} aria-label="Wallet address" />
         <button type="submit" className="btn btn-primary">Check</button>
       </form>
     </div>
