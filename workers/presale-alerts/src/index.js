@@ -478,7 +478,9 @@ export class AlertsRunner extends DurableObject {
     const feed = (await this.ctx.storage.get('feed')) ?? [];
     const tb = (await this.ctx.storage.get('topBuyers')) ?? null;
     // Equipe exclue du fil public : Safe et signataires (lus par le module Top Buyers).
-    const team = new Set([this.env.SAFE_ADDRESS.toLowerCase(), ...(tb?.owners ?? [])]);
+    // Autres wallets d'equipe : secret TEAM_EXCLUDE (adresses separees par des virgules), hors du depot public.
+    const extra = String(this.env.TEAM_EXCLUDE || '').split(',').map((a) => a.trim().toLowerCase()).filter(Boolean);
+    const team = new Set([this.env.SAFE_ADDRESS.toLowerCase(), ...(tb?.owners ?? []).map((a) => a.toLowerCase()), ...extra]);
     return feed.filter((f) => !team.has(f.buyer.toLowerCase()));
   }
 

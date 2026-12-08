@@ -13,7 +13,11 @@ const EVENT = new ethers.Interface([
 const PRESALE_READ = ['function totalRaised() view returns (uint256)'];
 const WINDOW = 49_000; // publicnode et NodeReal : 50 000 blocs maximum par eth_getLogs
 // Achats de l'equipe (Safe et signataires) exclus des listes publiques.
-const TEAM = new Set([PRESALE_ADDRESSES.SAFE, ...SAFE_SIGNERS.map((x) => x.address)].map((a) => a.toLowerCase()));
+// Autres wallets d'equipe : variable serveur TEAM_EXCLUDE (Vercel, adresses separees par des virgules),
+// jamais dans le code public ni dans le navigateur (process.env non NEXT_PUBLIC_ = vide cote client).
+const TEAM_EXTRA = (typeof process !== 'undefined' && process.env.TEAM_EXCLUDE ? process.env.TEAM_EXCLUDE : '')
+  .split(',').map((a) => a.trim()).filter((a) => /^0x[0-9a-fA-F]{40}$/.test(a));
+const TEAM = new Set([PRESALE_ADDRESSES.SAFE, ...SAFE_SIGNERS.map((x) => x.address), ...TEAM_EXTRA].map((a) => a.toLowerCase()));
 const buyerOf = (l) => `0x${l.topics[1].slice(26)}`.toLowerCase();
 
 /** Premier RPC qui repond parmi `urls`. headers : en-tetes facultatifs (serveur). */
