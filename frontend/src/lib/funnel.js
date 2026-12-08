@@ -2,6 +2,7 @@
 // Un evenement par etape : on compare les volumes d'une etape a l'autre pour voir ou les visiteurs decrochent.
 // Aucune adresse ni montant exact : seulement l'etape, le moyen de paiement et des tranches.
 import { track } from '@vercel/analytics';
+import { sendStep } from './channel';
 
 export const FUNNEL = {
   PRESALE_VIEW: 'presale_view',
@@ -33,7 +34,9 @@ export function usdBand(usd) {
 
 // Les effets d'une page tournent avant celui du layout qui charge Vercel Analytics : un evenement envoye
 // trop tot (ex. presale_view au chargement) serait perdu. On attend que window.va existe (5 s au plus).
+// Chaque etape part aussi au compteur prive par canal (lib/channel.js) : Vercel Hobby n'affiche pas les evenements.
 export function funnel(event, props, attempt = 0) {
+  if (attempt === 0 && typeof window !== 'undefined') sendStep(event);
   try {
     if (typeof window !== 'undefined' && typeof window.va !== 'function' && attempt < 20) {
       setTimeout(() => funnel(event, props, attempt + 1), 250);

@@ -7,6 +7,7 @@ import { useNiche } from '../context/NicheContext';
 import { useEscrowContract } from '../hooks/useEscrowContract';
 import { useToast } from '../context/ToastContext';
 import { track } from '@vercel/analytics';
+import { sendStep } from '../lib/channel';
 import dynamic from 'next/dynamic';
 import './EscrowCard.css';
 import { readEscrowReference } from '../lib/escrowReference';
@@ -244,7 +245,7 @@ export default function EscrowCard({ escrow, isDisputeView, isOwner, onUpdate, d
 
       const kolRef = localStorage.getItem('joob_ref');
       if (kolRef) {
-        track('Escrow_Completed', { kol: kolRef });
+        track('Escrow_Completed', { kol: kolRef }); sendStep('escrow_completed');
         localStorage.removeItem('joob_ref');
       }
 
@@ -298,7 +299,7 @@ export default function EscrowCard({ escrow, isDisputeView, isOwner, onUpdate, d
 
       const kolRef = localStorage.getItem('joob_ref');
       if (kolRef) {
-        track('Escrow_Completed', { kol: kolRef });
+        track('Escrow_Completed', { kol: kolRef }); sendStep('escrow_completed');
         localStorage.removeItem('joob_ref');
       }
 
@@ -332,7 +333,7 @@ export default function EscrowCard({ escrow, isDisputeView, isOwner, onUpdate, d
 
       const kolRef = localStorage.getItem('joob_ref');
       if (kolRef) {
-        track('Escrow_Completed', { kol: kolRef });
+        track('Escrow_Completed', { kol: kolRef }); sendStep('escrow_completed');
         localStorage.removeItem('joob_ref');
       }
 
@@ -360,7 +361,7 @@ export default function EscrowCard({ escrow, isDisputeView, isOwner, onUpdate, d
 
       const kolRef = localStorage.getItem('joob_ref');
       if (kolRef) {
-        track('Escrow_Completed', { kol: kolRef });
+        track('Escrow_Completed', { kol: kolRef }); sendStep('escrow_completed');
         localStorage.removeItem('joob_ref');
       }
 
