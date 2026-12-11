@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { runTopBuyers, liveRanks, rankLine } from './topBuyers.js';
 import { handleUtm } from './utm.js';
+import { sprintLine } from './finalSprint.js';
 
 export { UtmCounter } from './utm.js';
 
@@ -155,7 +156,7 @@ function decodePurchases(logs) {
   });
 }
 
-function formatMessage(p, progress, rank) {
+function formatMessage(p, progress, rank, sprint) {
   const token = p.useUSDT ? 'USDT' : 'USDC';
   const paid = toNum(p.paid);
   const fires = Math.min(40, Math.floor(paid / FIRE_USD));
@@ -174,6 +175,7 @@ function formatMessage(p, progress, rank) {
   }
   lines.push(`👤 Buyer: <a href="${BSCSCAN}/address/${p.buyer}">${short(p.buyer)}</a>`);
   if (rank) lines.push(rankLine(rank));
+  if (sprint) lines.push(sprint);
   if (progress) lines.push(`📊 Raised so far: $${fmt(toNum(progress.raised), 0)}`);
   lines.push(`🔗 <a href="${BSCSCAN}/tx/${p.tx}">View the transaction on BscScan</a>`, '', `👉 <a href="${PRESALE_URL}">${PRESALE_URL.replace(/^https:\/\/(www\.)?/, '')}</a>`);
   return lines.join('\n');
@@ -353,12 +355,12 @@ async function run(env, store, tbStore = null, feedStore = null, errStore = null
     let publicFailed = false;
     if (env.DRY_RUN === '1') {
       publicStatus = 'filtered (DRY_RUN enabled)';
-      await sendTelegram(env, formatMessage(p, progress, ranks.get(p.key)));
+      await sendTelegram(env, formatMessage(p, progress, ranks.get(p.key), sprintLine(env, p.paid, Date.now())));
     } else if (!(env.TELEGRAM_CHAT_ID || '').trim()) {
       publicStatus = 'filtered (missing TELEGRAM_CHAT_ID)';
     } else {
       try {
-        await sendTelegram(env, formatMessage(p, progress, ranks.get(p.key)));
+        await sendTelegram(env, formatMessage(p, progress, ranks.get(p.key), sprintLine(env, p.paid, Date.now())));
       } catch (err) {
         console.error(err);
         publicFailed = true;
@@ -404,12 +406,38 @@ const kvStore = (env) => ({
 // propagation, et un declenchement qui arrive pendant une execution en cours
 // est ignore plutot que de traiter les memes achats en parallele.
 export class AlertsRunner extends DurableObject {
+
+  // Renvoi ponctuel d'une alerte deja publiee (variable REPLAY_TX = hash de la transaction),
+  // une seule fois par hash ; retirer la variable apres usage.
+  async replay() {
+    const tx = (this.env.REPLAY_TX || '').trim().toLowerCase();
+    if (!tx || (await this.ctx.storage.get(`replayed:${tx}`))) return;
+    try {
+      const receipt = await rpc(this.env, 'eth_getTransactionReceipt', [tx]);
+      const logs = (receipt?.logs ?? []).filter((l) => l.address.toLowerCase() === this.env.PRESALE_ADDRESS.toLowerCase());
+      const purchases = decodePurchases(logs);
+      if (!purchases.length) { console.warn(`Replay ${tx}: no purchase found`); return; }
+      // Levee au bloc de l'achat (RPC de secours, historique) ; a defaut, levee actuelle.
+      const call = { to: this.env.PRESALE_ADDRESS, data: SEL_TOTAL_RAISED };
+      const raised = BigInt(this.env.FALLBACK_RPC_URL
+        ? await rpcAt(this.env.FALLBACK_RPC_URL, 'eth_call', [call, receipt.blockNumber]).catch(() => rpc(this.env, 'eth_call', [call, 'latest']))
+        : await rpc(this.env, 'eth_call', [call, 'latest']));
+      for (const p of purchases) {
+        await sendTelegram(this.env, formatMessage(p, { raised }, null, sprintLine(this.env, p.paid, Date.now())));
+      }
+      await this.ctx.storage.put(`replayed:${tx}`, Date.now());
+      console.log(`Replay ${tx}: ${purchases.length} alert(s) sent`);
+    } catch (err) {
+      console.warn(`Replay ${tx}: ${err.message}`);
+    }
+  }
   running = false;
 
   async tick() {
     if (this.running) return 'busy';
     this.running = true;
     try {
+      await this.replay();
       const kv = kvStore(this.env);
       const store = {
         // Reprise du curseur KV de l'ancienne version au premier passage.

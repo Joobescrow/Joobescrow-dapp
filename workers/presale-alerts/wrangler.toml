@@ -8,7 +8,7 @@ account_id = "4177a644461fb16ed954dc2e7952f71f"
 routes = [ { pattern = "stats.joobescrow.com", custom_domain = true } ]
 
 [triggers]
-# Chaque minute : alertes d'achat. 14:05 UTC : classement Top Buyers (aux dates de TOP_BUYERS).
+# Chaque minute : alertes d'achat. 14:05 UTC : classement Top Buyers (inactif sans TOP_BUYERS).
 crons = [ "* * * * *", "5 14 * * *" ]
 
 # Curseur dans un Durable Object (offre gratuite, stockage SQLite) : un seul
@@ -49,8 +49,9 @@ DRY_RUN = "0"
 OWNER_ALERT_ENABLED = "1"
 OWNER_ERROR_COOLDOWN_SEC = "900"
 SAFE_ADDRESS = "0x872F979aa868145bE3c3A6EA787614BE2A18C7f7"
-# Concours Top Buyers : signataires du Safe exclus d'office (lus on-chain). Cagnotte affichee a partir de showPoolFrom USDT.
-TOP_BUYERS = '{"name":"Top Buyers","weekly":true,"anchor":"2026-11-02T14:00:00Z","firstWeek":2,"postWeekdays":[3,5],"poolBps":1000,"poolCap":500,"showPoolFrom":50,"splitBps":[5000,3000,2000],"prorataFromWeek":5,"topN":3,"exclude":[]}'
+# Top Buyers arrete le 07/12/2026 (remplace par le Final Sprint Bonus) : sans TOP_BUYERS, ni classement ni rang.
+# Final Sprint Bonus : copie de PROMO (frontend/src/config/promo.js), ligne ajoutee a chaque alerte d'achat.
+FINAL_SPRINT = '{"start":"2026-12-07T16:00:00Z","end":"2027-01-13T13:59:00Z","minUsd":25,"tiers":[{"until":"2026-12-14T14:00:00Z","bonusBps":5000},{"until":"2026-12-21T14:00:00Z","bonusBps":4000},{"until":"2026-12-28T14:00:00Z","bonusBps":3000},{"until":"2027-01-04T14:00:00Z","bonusBps":2000},{"until":"2027-01-13T13:59:00Z","bonusBps":1000}]}'
 
 [observability]
 enabled = true
