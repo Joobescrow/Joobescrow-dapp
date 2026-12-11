@@ -2,7 +2,7 @@ import { ethers } from 'ethers';
 import { PRESALE_ADDRESSES } from '../config/presale';
 import SNAPSHOT from '../config/presaleBuysSnapshot.json';
 import { SAFE_SIGNERS } from '../config/team';
-import { SALES_BONUS } from '../config/promo';
+import { SALES_BONUS, PROMO } from '../config/promo';
 
 // Lecture des achats de la presale (evenements TokensBought), partagee par les routes /api (serveur)
 // et par le repli dans le navigateur quand le serveur ne peut pas joindre de RPC.
@@ -86,7 +86,35 @@ export async function fairShare(p, nowSec = Math.floor(Date.now() / 1000)) {
     .map((w) => ({ address: w.address, joob: Math.floor(w.usd * SALES_BONUS.joobPerUsd), label: `$${w.usd.toLocaleString('en-US', { maximumFractionDigits: 2 })} bought` }))
     .sort((a, b) => b.joob - a.joob);
   const buyers = [...bought].map(([address, usd]) => ({ address, usd: Math.round(usd * 100) / 100 }));
-  return { ...base, entries, buyers, started: true, capReached: raised >= SALES_BONUS.capRaisedUsd, ended: nowSec >= endSec, end: SALES_BONUS.end || null, updatedAt: nowSec };
+  return { ...base, entries, buyers, started: true, capReached: raised >= SALES_BONUS.capRaisedUsd, ended: nowSec >= endSec, end: SALES_BONUS.end || null, updatedAt: nowSec, finalSprint: finalSprint(all, nowSec) };
+}
+
+/**
+ * Final Sprint Bonus (config/promo.js PROMO), liste PROVISOIRE : memes regles que
+ * contracts-token/scripts/final-sprint.js (achat >= minUsd, % du palier de la semaine sur les JOOB achetes,
+ * plafond par wallet puis plafond global, premier arrive premier servi). Equipe exclue (TEAM) ; les wallets
+ * lies et le choix avec l'Airdrop Booster sont appliques a la liste finale, calculee on-chain apres la presale.
+ */
+export function finalSprint(buys, nowSec = Math.floor(Date.now() / 1000), promo = PROMO) {
+  const startSec = Date.parse(promo.start) / 1000;
+  const endSec = Date.parse(promo.end) / 1000;
+  const tiers = promo.tiers.map((t) => ({ until: Date.parse(t.until) / 1000, bps: t.bonusBps }));
+  const wallets = new Map();
+  let total = 0;
+  for (const b of [...buys].sort((x, y) => x.time - y.time)) {
+    if (b.time < startSec || b.time >= endSec || b.usd < promo.minUsd || TEAM.has(b.buyer) || b.tokens === undefined) continue;
+    const tier = tiers.find((t) => b.time < t.until);
+    if (!tier) continue;
+    const w = wallets.get(b.buyer) || { address: b.buyer, usd: 0, joob: 0 };
+    const add = Math.min((b.tokens * tier.bps) / 10000, promo.capPerWalletJoob - w.joob, promo.capJoob - total);
+    w.usd += b.usd;
+    if (add > 0) { w.joob += add; total += add; }
+    wallets.set(b.buyer, w);
+  }
+  const entries = [...wallets.values()]
+    .map((w) => ({ address: w.address, joob: Math.floor(w.joob), label: `$${w.usd.toLocaleString('en-US', { maximumFractionDigits: 2 })} bought` }))
+    .sort((a, b) => b.joob - a.joob);
+  return { campaign: promo.name, entries, allocated: Math.floor(total), cap: promo.capJoob, started: nowSec >= startSec, ended: nowSec >= endSec };
 }
 
 // RPC : cote serveur, la cle NodeReal privee (BSC_LOGS_RPC_URL, variable Vercel non publique) passe en premier.
@@ -109,7 +137,7 @@ export async function verifiedBuys(p) {
     const logs = await p.getLogs({ address: PRESALE_ADDRESSES.PRESALE, topics: [TOPIC_BOUGHT], fromBlock: a, toBlock: Math.min(head, a + WINDOW - 1) });
     for (const l of logs) {
       const ev = EVENT.parseLog({ topics: l.topics, data: l.data });
-      buys.push({ buyer: ev.args.buyer.toLowerCase(), referrer: ev.args.referrer.toLowerCase(), usd: Number(ethers.formatUnits(ev.args.paid, 18)), time: (await p.getBlock(l.blockNumber)).timestamp });
+      buys.push({ buyer: ev.args.buyer.toLowerCase(), referrer: ev.args.referrer.toLowerCase(), usd: Number(ethers.formatUnits(ev.args.paid, 18)), tokens: Number(ethers.formatUnits(ev.args.tokens, 18)), time: (await p.getBlock(l.blockNumber)).timestamp });
     }
   }
   const raised = Number(ethers.formatUnits(await new ethers.Contract(PRESALE_ADDRESSES.PRESALE, PRESALE_READ, p).totalRaised(), 18));
@@ -178,6 +206,8 @@ export async function leaderboard(p, cfg, nowSec = Math.floor(Date.now() / 1000)
     // Montant leve : tous les achats (egal au totalRaised du contrat). Acheteurs et achats : hors equipe.
     totals: { raised: r2(buys.reduce((s, b) => s + b.usd, 0)), buyers: new Set(notTeam.map((b) => b.buyer)).size, purchases: notTeam.length },
     allTime: allTime.slice(0, 10).map(pub),
+    // Final Sprint Bonus : compteur du plafond global (liste detaillee sur /airdrop).
+    finalSprint: (({ allocated, cap, entries, started, ended }) => ({ allocated, cap, wallets: entries.length, started, ended }))(finalSprint(buys, nowSec)),
     week: { number: weekNumber, start: wStart, end: wEnd, ended: weekEnded, final: finalWeek, volume: r2(weekVolume), pool: r2(pool), prorata, topN: TOP_BUYERS.topN, rows: weekRows },
     referrers: {
       contest: contest ? { name: contest.name, start: contest.start, end: contest.end, ended: nowSec >= cEnd, prizes: contest.prizes, rules: contest.rules, rulesUrl: contest.rulesUrl, last: !!contest.last, minUsdForUsdtPrize: contest.minUsdForUsdtPrize, result: contest.result || null } : null,

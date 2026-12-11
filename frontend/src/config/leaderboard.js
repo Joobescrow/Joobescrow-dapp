@@ -28,22 +28,10 @@ export const TOP_BUYERS = {
 
 // Classement des liens de parrainage (volume presale apporte par referrer).
 // Pendant un concours, la fenetre et les prix du concours ; sinon le classement depuis le debut.
+// Historique : Pin & Prove (28/11 -> 07/12/2026), dernier concours de parrainage, clos sans participation
+// valide, rien a payer : retire de la page le 11/12/2026. Le classement est desormais depuis le debut, sans prix.
 export const REFERRERS = {
-  contests: [
-    {
-      name: 'Pin & Prove',
-      start: '2026-11-28T00:00:00Z',
-      end: '2026-12-07T14:00:00Z',
-      last: true, // dernier concours de parrainage (decision du 03/12/2026), va a son terme
-      minPurchaseUsd: 10, // achats plus petits ignores
-      minUsdForUsdtPrize: 25,
-      prizes: ['20 USDT + 3,500 JOOB', '15 USDT + 2,500 JOOB', '10 USDT + 1,500 JOOB'],
-      rules: 'Valid entry required: a $1 escrow receipt and your referral link pinned on X for 24h. Every valid entry gets 500 JOOB. USDT prizes need at least 25 USDT brought. Tie: most distinct buyers.',
-      rulesUrl: 'https://t.me/joobescrow_group',
-      // Resultat (07/12/2026) : aucune participation valide (aucun recu d'escrow a 1 $ avec post X epingle).
-      result: 'Contest closed without a valid entry: no $1 escrow receipt with a pinned post on X was submitted, so no prize is awarded. Your referral link keeps earning 2% in JOOB on every purchase it brings.',
-    },
-  ],
+  contests: [],
 };
 
 export const LEADERBOARD_CACHE_SEC = 600; // cache CDN de la route /api/leaderboard

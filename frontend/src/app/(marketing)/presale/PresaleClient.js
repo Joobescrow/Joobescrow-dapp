@@ -321,7 +321,7 @@ export default function PresaleClient() {
   useEffect(() => {
     if (account && !walletTracked.current) { walletTracked.current = true; funnel(FUNNEL.PRESALE_WALLET); }
   }, [account]);
-  // Classements on-chain (/api/leaderboard, cache 10 min) : cagnotte Top Buyers et top parrains. null = pas encore lu.
+  // Classements on-chain (/api/leaderboard, cache 10 min) : compteur Final Sprint et top parrains. null = pas encore lu.
   const [board, setBoard] = useState(null);
   useEffect(() => {
     let alive = true;
@@ -1053,8 +1053,8 @@ export default function PresaleClient() {
                 </div>
                 <div className={styles.targetText}>
                   <Link href="/leaderboard" style={{ color: '#a3e635', fontWeight: 700 }}>
-                    {board && !board.week.ended
-                      ? `Top Buyers ${board.week.final ? 'final ' : ''}week ${board.week.number}: ${fmtNum(board.week.pool, 2)} USDT prize pool, ends in ${leftLabel(board.week.end - Number(now))} →`
+                    {board?.finalSprint?.started && !board.finalSprint.ended
+                      ? `Final Sprint Bonus: ${fmtNum(board.finalSprint.allocated, 0)} / ${fmtNum(board.finalSprint.cap, 0)} bonus JOOB allocated →`
                       : 'Leaderboard: top buyers and top referrers →'}
                   </Link>
                 </div>

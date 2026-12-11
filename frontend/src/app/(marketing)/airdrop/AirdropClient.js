@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ethers } from 'ethers';
 import styles from './airdrop.module.css';
-import { SALES_BONUS, REFRESH_LABEL, AIRDROP_BOOSTER } from '../../../config/promo';
+import { SALES_BONUS, REFRESH_LABEL, AIRDROP_BOOSTER, PROMO } from '../../../config/promo';
 import Link from 'next/link';
 import { LISTING_RULE } from '../../../config/presale';
 import { TELEGRAM_URL, TELEGRAM_CHANNEL_URL } from '../../../config/links';
@@ -19,6 +19,8 @@ export default function AirdropClient({ campaigns: frozen }) {
   const [result, setResult] = useState(null);
   const [tab, setTab] = useState(frozen[0].id);
   const [live, setLive] = useState(null);
+  // Final Sprint Bonus (liste provisoire, meme lecture /api/sales-bonus).
+  const [sprint, setSprint] = useState(null);
   // Airdrop Booster : total achete par wallet (null = pas encore lu ou indisponible).
   const [bought, setBought] = useState(null);
 
@@ -45,11 +47,29 @@ export default function AirdropClient({ campaigns: frozen }) {
           delivery: 'From the Airdrop allocation, delivered at TGE with the presale vesting: 20% at the end of the sale, then linear over 180 days.',
         });
         setTab('fair-share');
+        // Final Sprint Bonus : onglet ouvert par defaut tant que la presale est en cours.
+        const fs = d.finalSprint;
+        if (fs && fs.started) {
+          const day = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+          const pcts = PROMO.tiers.map((t) => `${t.bonusBps / 100}%`).join(', ');
+          setSprint({
+            id: 'final-sprint',
+            live: true,
+            campaign: fs.campaign,
+            entries: fs.entries || [],
+            labelHeader: 'Bought',
+            unavailable: Boolean(d.error),
+            rule: `Extra JOOB on every purchase of ${PROMO.minUsd} USDT or more, from ${day(PROMO.start)} to the end of the presale on ${day(PROMO.end)}: ${pcts} depending on the week (the rate drops every Monday at 14:00 UTC). Up to ${fmt(PROMO.capPerWalletJoob)} JOOB per wallet and ${fmt(PROMO.capJoob)} JOOB in total, first come, first served. ${fmt(fs.allocated)} / ${fmt(fs.cap)} allocated so far.${fs.ended ? ' Closed.' : ''} Provisional list: the final list is computed on-chain after the presale, team and linked wallets excluded.`,
+            delivery: `From the Airdrop allocation, delivered at TGE: 0% at TGE, then linear over ${PROMO.vestingDays} days. Not cumulative with the ${AIRDROP_BOOSTER.name}: a winner gets the higher of the two.`,
+          });
+          const h = window.location.hash.slice(1);
+          if (!fs.ended || h === 'final-sprint') setTab('final-sprint');
+        }
       })
       .catch(() => {});
     return () => { alive = false; };
   }, []);
-  const campaigns = live ? [live, ...frozen] : frozen;
+  const campaigns = [sprint, live, ...frozen].filter(Boolean);
 
   const check = (e) => {
     e.preventDefault();
@@ -115,7 +135,7 @@ export default function AirdropClient({ campaigns: frozen }) {
         Zealy and Meme Contest winners: buy at least {AIRDROP_BOOSTER.minUsd} USDT of JOOB in the presale (in total, until the end of the sale on January 13, 2027) with the wallet listed below, and your reward is multiplied by {AIRDROP_BOOSTER.multiplier}. Search your address to see your status, updated daily at {REFRESH_LABEL}. The extra JOOB come from the Airdrop allocation, and your full reward follows the presale schedule, with no delay.{' '}
         <Link href="/presale?utm_source=site&utm_campaign=airdrop_booster">Go to the presale</Link>
       </div>
-      <div className={`glass-panel ${styles.card}`}>
+      <div id="final-sprint" className={`glass-panel ${styles.card}`}>
         <div className={styles.tabs} role="tablist">
           {campaigns.map((c) => (
             <button key={c.id} type="button" role="tab" aria-selected={c.id === current.id} onClick={() => setTab(c.id)} className={`${styles.tab} ${c.id === current.id ? styles.tabActive : ''}`}>
