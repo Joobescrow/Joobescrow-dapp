@@ -135,7 +135,7 @@ FAQ.push(
     id: 'what-is-joob',
     q: 'What is JOOB?',
     summary:
-      'JOOB is the BEP-20 token of the JoobEscrow ecosystem on BNB Smart Chain (fixed supply of 1,000,000,000). It is designed to be the key to the protocol: governance (JOOB holders vote on protocol decisions such as new categories, fee tiers and ecosystem grants), fee reductions for holders (live now as rebates: 25%, 50% or 100% of the escrow fee back from 10,000, 50,000 or 250,000 JOOB, applied on-chain with Escrow V5), JOOB staking (contract already deployed and audited by SpyWolf, opening after the TGE: stake JOOB, earn JOOB rewards, 7-day withdrawal delay, no guaranteed yield), 0% fees on PerShare (our audited collective-pool app) for holders above a threshold from the TGE, plus boosts and badges, affiliate rewards in JOOB and Early Escrow points.',
+      'JOOB is the BEP-20 token of the JoobEscrow ecosystem on BNB Smart Chain (fixed supply of 1,000,000,000). It is designed to be the key to the protocol: governance (JOOB holders vote on protocol decisions such as new categories, fee tiers and ecosystem grants), fee reductions for holders (live now as rebates: 25%, 50% or 100% of the escrow fee back from 10,000, 50,000 or 250,000 JOOB, applied on-chain with Escrow V5), JOOB staking (contract already deployed and audited by SpyWolf, opening after the TGE: stake JOOB, earn JOOB rewards, two pools with a 7-day or 30-day exit), 0% fees on PerShare (our audited collective-pool app) for holders above a threshold from the TGE, plus boosts and badges, affiliate rewards in JOOB and Early Escrow points.',
     details: [
       'These features ship progressively and are not guaranteed by a given date. JOOB gives no ownership, profit or revenue right in JoobEscrow, and using JoobEscrow escrows never requires JOOB.',
     ],
@@ -169,5 +169,41 @@ export const HOME_FAQ = [
     q: 'Is it safe?',
     summary: 'The token and presale contracts are verified on BscScan and audited by SpyWolf, and the founder is KYC verified by the same firm. The full presale cap was locked in the contract before the sale opened.',
     href: '/security',
+  },
+];
+
+// Reponses courtes en tete de /faq (12/12/2026) : une phrase par question, lien vers le detail.
+// Memes faits que ci-dessus et que /how-it-works : rien de nouveau, pas de prix ni de rendement.
+export const QUICK_FAQ = [
+  {
+    group: 'Escrow',
+    items: [
+      { q: 'What is JoobEscrow?', a: 'A smart contract on BNB Chain that holds a payment until the work is approved.', href: '/how-it-works' },
+      { q: 'Who holds my money?', a: 'The audited contract, not our team.', href: '#funds-safety' },
+      { q: 'What do I pay with?', a: 'USDT or USDC on BNB Chain. Card and other chains work through the bridge page.', href: '/bridge' },
+      { q: 'How much does it cost?', a: 'The client pays 0%. The provider pays 5%, 3% or 2% depending on the deal size, only when paid.', href: '#fees' },
+      { q: 'Can the client cancel?', a: 'Yes, until the provider accepts, with a full refund.', href: '#provider-disappears' },
+      { q: 'How does the provider get paid?', a: 'The client clicks Release, then the provider clicks Withdraw.', href: '#get-paid' },
+      { q: 'What if the client never releases?', a: 'After the deadline, with no dispute open, the provider claims the funds.', href: '/how-it-works' },
+      { q: 'What if the work is not delivered?', a: 'The client opens a dispute before the deadline.', href: '#provider-disappears' },
+      { q: 'Who settles disputes?', a: 'Our 3-of-5 Safe multisig, by splitting the funds between client and provider.', href: '#disputes' },
+      { q: 'What if a dispute is never settled?', a: 'After 30 days, either side can trigger a 50/50 split on-chain.', href: '/how-disputes-work' },
+      { q: 'Can I try it first?', a: 'Yes, with $1 at 0% fee, between two of your own wallets.', href: '/try' },
+      { q: 'Is the contract audited?', a: 'Yes, by SpyWolf, with no critical or high issue.', href: '/security' },
+    ],
+  },
+  {
+    group: 'JOOB presale',
+    items: [
+      { q: 'How is the price set?', a: 'By the contract: it started at 0.001 USDT and rises by 0.0002 USDT every 2 days.', href: '#presale-price' },
+      { q: 'When does the sale end?', a: 'January 13, 2027 at 13:59 UTC.', href: '#presale-claim' },
+      { q: 'When do I get my JOOB?', a: '20% when the sale ends, the rest every second over 180 days.', href: '#presale-claim' },
+      { q: 'What can I pay with?', a: 'USDT or USDC on BNB Chain, tokens from 7 EVM networks, or a card.', href: '#presale-payment' },
+      { q: 'Is there a maximum buy?', a: 'No limit per wallet, only the allocation left in the contract.', href: '/presale' },
+      { q: 'Is the presale audited?', a: 'Yes, token and presale contracts by SpyWolf. The full cap was locked before the sale opened.', href: '#presale-safety' },
+      { q: 'What happens after the sale?', a: 'A PancakeSwap pool with LP locked 12 months or more, and unsold tokens burned.', href: '#presale-listing' },
+      { q: 'Can I get a refund?', a: 'No, purchases are final.', href: '/presale-terms' },
+      { q: 'Do I need JOOB to use the escrow?', a: 'No. The escrow works with USDT or USDC.', href: '#what-is-joob' },
+    ],
   },
 ];

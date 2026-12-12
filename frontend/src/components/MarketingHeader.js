@@ -15,6 +15,7 @@ export const FOCUS_PATHS = ['/presale'];
 const FOCUS_LINKS = [
   { href: '/tokenomics', label: 'Tokenomics' },
   { href: '/security', label: 'Security' },
+  { href: '/how-it-works', label: 'How it works' },
   { href: '/whitepaper', label: 'Whitepaper' },
   { href: '/faq', label: 'FAQ' },
 ];
@@ -37,6 +38,7 @@ const NavDot = () => (
 
 // Ordre de priorite pour un investisseur (03/12/2026).
 export const LEARN = [
+  { href: '/how-it-works', label: 'How it works' },
   { href: '/whitepaper', label: 'Whitepaper' },
   { href: '/tokenomics', label: 'Tokenomics' },
   { href: '/security#team', label: 'Team' },
