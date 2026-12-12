@@ -36,7 +36,7 @@ const AUDIT_CARDS = [
   },
   {
     title: 'JOOB staking',
-    summary: 'Stake JOOB, earn JOOB in 30-day periods, 7-day withdrawal delay. Owned by the Safe multisig; opens after the TGE.',
+    summary: 'Stake JOOB, earn JOOB in 30-day periods. Two pools on the same audited code: 7-day or 30-day withdrawal delay. Owned by the Safe multisig; opens after the TGE.',
     pdf: AUDITS.STAKING,
     bscscan: 'https://bscscan.com/address/0x7949528182876027b1F4B2e43E3a46eb2dADD32b',
     bscscanLabel: 'BscScan ↗',
@@ -231,7 +231,8 @@ export default function SecurityPage() {
               { label: 'JOOB Token', addr: PRESALE_ADDRESSES.TOKEN, note: 'Fixed 1B supply, no mint, no transfer tax' },
               { label: 'Presale Vault', addr: PRESALE_ADDRESSES.PRESALE, note: 'Sealed vault, linear 180-day vesting' },
               { label: 'Governance & Treasury Safe (3/5)', addr: PRESALE_ADDRESSES.SAFE, note: 'Safe multisig (3 signatures required)' },
-              { label: 'JOOB Staking', addr: '0x7949528182876027b1F4B2e43E3a46eb2dADD32b', note: 'Audited staking pool (opens post-TGE)' },
+              { label: 'JOOB Staking (Flexible)', addr: '0x7949528182876027b1F4B2e43E3a46eb2dADD32b', note: 'Audited staking pool, 7-day exit (opens post-TGE)' },
+              { label: 'JOOB Staking (Locked)', addr: '0x5C7c715754537c109E57b396A2Db0f449CD6dc9c', note: 'Same audited code, 30-day exit (opens post-TGE)' },
               { label: 'Treasury Vesting (36m)', addr: '0x8cbac3786F61572D4571C951e9215FC289FB2ff3', note: '130M JOOB on-chain vesting' },
               { label: 'Team Vesting (24m)', addr: '0xc430f8C4E26FFc25326C4AA84947B3e2A1328012', note: '120M JOOB locked until 2028' },
               // Allocations partenaires (regle publiee Partners & KOL : 3 mois apres le TGE, puis 12 mois). Une ligne par contrat.
