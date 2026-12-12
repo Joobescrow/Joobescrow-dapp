@@ -118,7 +118,7 @@ export default function StakingClient() {
       </h1>
       <p style={{ textAlign: 'center', opacity: 0.8, margin: '0 auto 28px', maxWidth: 620 }}>
         Stake JOOB, earn JOOB. Rewards are shared every 30 days between all stakers, in proportion to their stake and time staked.
-        Withdrawals take {cooldownDays} days. No guaranteed yield.
+        Withdrawals take {cooldownDays} days.
       </p>
 
       {POOLS.length > 1 && (

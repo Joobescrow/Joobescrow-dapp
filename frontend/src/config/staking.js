@@ -14,7 +14,7 @@ export const STAKING = {
 // et sa propriete transferee au Safe.
 export const STAKING_POOLS = [
   { id: 'flex', label: 'Flexible', address: '0x7949528182876027b1F4B2e43E3a46eb2dADD32b' },
-  { id: 'locked', label: 'Locked', address: '' },
+  { id: 'locked', label: 'Locked', address: '0x5C7c715754537c109E57b396A2Db0f449CD6dc9c' },
 ];
 
 export const STAKING_ABI = [

@@ -3,7 +3,7 @@ import StakingClient from './StakingClient';
 
 export const metadata = {
   title: 'JOOB Staking | JoobEscrow',
-  description: 'Stake JOOB, earn JOOB in 30-day periods. Audited by SpyWolf, owned by the JoobEscrow Safe multisig, 7-day withdrawal delay, no guaranteed yield.',
+  description: 'Stake JOOB, earn JOOB in 30-day periods. Audited by SpyWolf, owned by the JoobEscrow Safe multisig, 7-day withdrawal delay.',
   alternates: { canonical: '/staking' },
 };
 
