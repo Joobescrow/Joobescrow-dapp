@@ -26,6 +26,8 @@ const FOCUS_LINKS = [
 const NAV = [
   { href: '/try', label: 'Try $1', hot: true, mobileOnly: true },
   { href: '/business', label: 'Business' },
+  { href: '/security', label: 'Security' },
+  { href: '/staking', label: 'Staking' },
 ];
 
 // Point lime : signale une page recente (ex. liste des laureats).
@@ -37,7 +39,6 @@ const NavDot = () => (
 export const LEARN = [
   { href: '/whitepaper', label: 'Whitepaper' },
   { href: '/tokenomics', label: 'Tokenomics' },
-  { href: '/security', label: 'Security' },
   { href: '/security#team', label: 'Team' },
   { href: '/roadmap', label: 'Roadmap' },
   { href: '/shipped', label: 'What we shipped' },
@@ -45,7 +46,6 @@ export const LEARN = [
   { href: '/faq', label: 'FAQ' },
   { href: '/airdrop', label: 'Airdrop' },
   { href: '/leaderboard', label: 'Leaderboard' },
-  { href: '/staking', label: 'Staking' },
 ];
 
 // Un menu ouvert est lie a la page ou il a ete ouvert : changer de page le ferme sans effet.
