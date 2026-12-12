@@ -45,6 +45,7 @@ export const LEARN = [
   { href: '/faq', label: 'FAQ' },
   { href: '/airdrop', label: 'Airdrop' },
   { href: '/leaderboard', label: 'Leaderboard' },
+  { href: '/staking', label: 'Staking' },
 ];
 
 // Un menu ouvert est lie a la page ou il a ete ouvert : changer de page le ferme sans effet.
