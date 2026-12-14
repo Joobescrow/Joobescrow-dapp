@@ -104,6 +104,13 @@ export default function TermsPage() {
             transaction is legal in their jurisdiction. JoobEscrow reserves the right to block access to its web interface to any IP
             address or wallet linked to illicit activities.
           </p>
+          <p className={styles.p}>
+            Some items or services are also restricted by the rules of the platform or company that issues them, for example
+            online accounts, licenses, memberships or tickets. Escrow categories in the app only classify deals: they do not mean
+            that a sale or transfer is allowed. Users must check and follow the terms that apply to what they trade and the laws
+            that apply to them. JoobEscrow does not support or encourage deals that break them, and partners integrating
+            JoobEscrow remain responsible for the listings they host.
+          </p>
         </Section>
 
         <Section n={8} title="Geographic Eligibility">

@@ -91,6 +91,13 @@ export const FAQ = [
       'On-chain transactions, contract interactions and wallet addresses remain publicly recorded on BNB Smart Chain.',
     ],
   },
+  {
+    id: 'allowed-deals',
+    q: 'Can I use JoobEscrow for any kind of deal?',
+    summary:
+      'Categories in the app only classify deals; the contract does not check what is being traded. Some items, such as online accounts or licenses, may be restricted by the terms of the platform that issues them. You are responsible for following those terms and the laws that apply to you. We do not support or encourage deals that break them.',
+    link: { href: '/terms', label: 'Read the terms of use' },
+  },
 ];
 
 // Presale : questions deplacees de /presale (texte complet conserve ici).
@@ -189,6 +196,7 @@ export const QUICK_FAQ = [
       { q: 'Who settles disputes?', a: 'Our 3-of-5 Safe multisig, by splitting the funds between client and provider.', href: '#disputes' },
       { q: 'What if a dispute is never settled?', a: 'After 30 days, either side can trigger a 50/50 split on-chain.', href: '/how-disputes-work' },
       { q: 'Can I try it first?', a: 'Yes, with $1 at 0% fee, between two of your own wallets.', href: '/try' },
+      { q: 'Can I trade anything?', a: 'Categories only classify deals. You follow the laws and platform terms that apply to what you trade.', href: '#allowed-deals' },
       { q: 'Is the contract audited?', a: 'Yes, by SpyWolf, with no critical or high issue.', href: '/security' },
     ],
   },
