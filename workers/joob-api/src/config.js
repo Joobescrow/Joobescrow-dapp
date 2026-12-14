@@ -49,7 +49,7 @@ export const WITHDRAW_REMINDER = {
 // qui depassait les 1 000 listages par jour de l'offre gratuite. Nouveau partenaire = ajouter son prefixe et redeployer.
 export const WEBHOOKS = {
   enabled: true,
-  partners: [],
+  partners: ["ZONA"],
   // Le $1 de demo est inclus : un partenaire peut tester son integration sans frais.
   includeDemo: true,
   events: ['created', 'accepted', 'completed', 'disputed', 'resolved', 'cancelled', 'deadline'],
