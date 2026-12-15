@@ -11,6 +11,8 @@ export const PUBLIC_API_URL = 'https://api.joobescrow.com';
 export const X_URL = 'https://x.com/JoobEscrow';
 // Article de lancement publie par BSC News (rubrique Sponsored), le 15/10/2026.
 export const BSCN_ARTICLE_URL = 'https://bsc.news/sponsored/joobescrow-joob-token-presale';
+// Communique produit du 15/12/2026, relaye par @BSCNWire.
+export const BSCN_PR_ESCROW_URL = 'https://bsc.news/sponsored/joobescrow-live-bnb-chain-escrow';
 // Fiche officielle sur DappBay (store de dApps de BNB Chain), en ligne le 30/11/2026.
 export const DAPPBAY_URL = 'https://dappbay.bnbchain.org/detail/joobescrow';
 export const ZEALY_URL = 'https://zealy.io/cw/joobescrow-0522';

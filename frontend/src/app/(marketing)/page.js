@@ -2,7 +2,7 @@ import Link from 'next/link';
 import styles from './marketing.module.css';
 import AmbientConstellation from '../../components/AmbientConstellation';
 import PresaleGlassCard from '../../components/PresaleGlassCard';
-import { BSCN_ARTICLE_URL, DAPPBAY_URL } from '../../config/links';
+import { BSCN_PR_ESCROW_URL, DAPPBAY_URL } from '../../config/links';
 import HomeFaq from '../../components/HomeFaq';
 import HowToBuy from '../../components/HowToBuy';
 import PromoBanner from '../../components/PromoBanner';
@@ -30,7 +30,7 @@ const TRUST = [
   { label: 'KYC verified', href: KYC_URL },
   { label: '3-of-5 Safe', href: `${BSCSCAN}/address/${PRESALE_ADDRESSES.SAFE}` },
   { label: 'Verified on BscScan', href: `${BSCSCAN}/address/${PRESALE_ADDRESSES.PRESALE}#code` },
-  { label: 'Featured on BSC News', href: BSCN_ARTICLE_URL },
+  { label: 'Featured on BSC News', href: BSCN_PR_ESCROW_URL },
 ];
 
 const META_TITLE = 'JOOB Presale Live | The token behind smart escrow | JoobEscrow';

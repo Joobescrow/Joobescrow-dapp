@@ -33,7 +33,7 @@ export const ROADMAP_PHASES = [
     summary: 'Right after the presale closes: PancakeSwap JOOB/USDT pool with LP locked 12 months or more, unsold presale tokens burned in a public transaction, audited staking opens.',
     steps: [
       { title: 'TGE & liquidity', items: `Right after the presale closes, anyone can finalize the sale on-chain: 20% of every allocation becomes claimable, then the rest unlocks linearly over 180 days. Unsold tokens are burned in a public transaction. A JOOB/USDT pool opens on PancakeSwap at the listing price set by the public rule on our Tokenomics page, funded with part of the funds raised, with LP tokens locked 12 months or more.` },
-      { title: 'First JOOB utilities', items: 'JOOB staking opens (contract already deployed and audited): stake JOOB, earn JOOB in 30-day periods, with a 7-day withdrawal delay and no guaranteed yield. JOOB is activated on PerShare, boosts and badges arrive in the app, and Early Escrow points start rewarding real escrow usage.' },
+      { title: 'First JOOB utilities', items: 'JOOB staking opens (two audited contracts already deployed): stake JOOB, earn JOOB in 30-day periods, in the Flexible pool (7-day withdrawal) or the Locked pool (30-day withdrawal). JOOB is activated on PerShare, boosts and badges arrive in the app, and Early Escrow points start rewarding real escrow usage.' },
     ],
   },
   {

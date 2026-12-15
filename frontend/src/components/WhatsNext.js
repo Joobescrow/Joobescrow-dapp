@@ -2,7 +2,7 @@ import './WhatsNext.css';
 
 // Etapes reprises de la roadmap publique (presale/page.js et whitepaper) : aucune date.
 export const COMING = [
-  { icon: '🌱', title: 'JOOB staking', text: 'Stake JOOB, earn JOOB. Contract already deployed and audited by SpyWolf, no guaranteed yield.', status: 'After TGE' },
+  { icon: '🌱', title: 'JOOB staking', text: 'Stake JOOB, earn JOOB. Two pools already deployed and audited by SpyWolf: Flexible (7-day withdrawal) and Locked (30-day withdrawal).', status: 'After TGE' },
   { icon: '💸', title: 'Lower fees with JOOB', text: 'Already live: JOOB holders get 25% to 100% of their escrow fee back, by tier. Next: discounts applied on-chain at release (Escrow V5).', status: 'Planned' },
   { icon: '⚡', title: 'One-click deposit from any chain', text: 'Fund an escrow from 6 other networks in a single signature. Today: bridge your funds to BNB Chain, then deposit (Escrow V5).', status: 'Planned' },
   { icon: '🏅', title: 'Verified provider badge', text: 'Public reputation profiles are live. Next: a verified badge for providers, on top of their on-chain track record (Escrow V5).', status: 'Planned' },

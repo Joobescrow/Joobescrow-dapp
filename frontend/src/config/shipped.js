@@ -1,6 +1,6 @@
 // Page /shipped : ce qui est en ligne, date par date (le plus recent en premier). Rien d'annonce ici :
 // seulement des fonctions utilisables aujourd'hui, chacune avec un lien pour l'essayer ou la verifier.
-import { BSCN_ARTICLE_URL, TELEGRAM_BOT_URL, PUBLIC_API_URL } from './links';
+import { BSCN_ARTICLE_URL, BSCN_PR_ESCROW_URL, TELEGRAM_BOT_URL, PUBLIC_API_URL } from './links';
 
 export const SHIPPED = [
   { date: '2026-12-12', title: 'JOOB staking contracts and page', desc: 'Two staking pools on the same SpyWolf-audited contract, both owned by our Safe multisig: Flexible with a 7-day exit and Locked with a 30-day exit. Stake JOOB, earn JOOB in 30-day periods. Deployed and verifiable on BscScan today, staking opens after the TGE.', href: '/staking', cta: 'See staking' },
@@ -31,5 +31,6 @@ export const SHIPPED = [
 ];
 
 export const PRESS = [
+  { outlet: 'BSC News', title: 'Pay a Stranger Online Without Trusting Them: JoobEscrow Is Live on BNB Chain (press release, Dec 2026)', href: BSCN_PR_ESCROW_URL },
   { outlet: 'BSC News', title: 'JoobEscrow and the JOOB token presale (sponsored article)', href: BSCN_ARTICLE_URL },
 ];
