@@ -44,6 +44,11 @@ export default function ShippedPage() {
           </li>
         ))}
       </ul>
+      <p className={styles.next}>
+        Our first BSC News campaign was paid through our own escrow, on the same audited contract as every user.{' '}
+        <Link href="/deal/pro/2">See the deal, completed on-chain</Link>, and{' '}
+        <a href="https://x.com/BSCNews/status/2112875514520015099" target="_blank" rel="noopener noreferrer">BSC News confirming the payout on X ↗</a>.
+      </p>
 
       <p className={styles.next}>
         Coming next: Escrow V5, with JOOB holder discounts applied on-chain, then milestone payments. See the <Link href="/roadmap">roadmap</Link>.
