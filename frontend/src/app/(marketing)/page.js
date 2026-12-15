@@ -169,6 +169,26 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* PerShare en exergue (15/12/2026) : deuxieme app de l'ecosysteme, meme token JOOB */}
+      <section className={styles.section} id="pershare">
+        <div className={styles.container}>
+          <div className="glass-panel" style={{ border: '1px solid #22c55e', boxShadow: '0 0 40px rgba(34,197,94,0.12)', borderRadius: 20, padding: '36px 28px', display: 'flex', gap: 32, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
+            <img src="/logos/pershare.svg" alt="PerShare logo" width={140} height={140} style={{ flex: '0 0 auto' }} />
+            <div style={{ flex: '1 1 380px', maxWidth: 640, textAlign: 'left' }}>
+              <span className={styles.sectionTag}>THE JOOB ECOSYSTEM</span>
+              <h2 className={styles.sectionTitle} style={{ textAlign: 'left' }}>PerShare: <span className={styles.textGradient}>pool funds as a group</span></h2>
+              <p className={styles.eraDesc} style={{ marginBottom: 18 }}>
+                Our second app, live on BNB Chain. Up to 50 members fund one goal in USDT, and the money moves only when the group agrees. If the goal is not reached, everyone is refunded in full. Audited by SpyWolf, and JOOB is its token too.
+              </p>
+              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                <a href="https://www.pershare.org/?utm_source=joobescrow&utm_campaign=home" target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ padding: '12px 30px' }}>Visit PerShare ↗</a>
+                <Link href="/ecosystem" className="btn btn-outline" style={{ padding: '12px 30px' }}>The Joob ecosystem</Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <HowToBuy />
 
       {/* FAQ */}

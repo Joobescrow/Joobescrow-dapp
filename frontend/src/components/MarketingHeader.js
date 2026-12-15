@@ -29,6 +29,7 @@ const NAV = [
   { href: '/business', label: 'Business' },
   { href: '/security', label: 'Security' },
   { href: '/staking', label: 'Staking' },
+  { href: '/ecosystem', label: 'Ecosystem' },
 ];
 
 // Point lime : signale une page recente (ex. liste des laureats).
