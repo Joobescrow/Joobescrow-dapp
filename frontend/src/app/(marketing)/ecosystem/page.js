@@ -42,7 +42,8 @@ export default function EcosystemPage() {
             <p>
               A collective pool: up to 50 members fund one goal, the group validates together, or everyone is refunded automatically.
               Live on BNB Chain and <a href="https://spywolf.co/audits/PerShare_Audit.pdf" target="_blank" rel="noopener noreferrer">audited by SpyWolf</a>.{' '}
-              <a href="https://www.pershare.org/?utm_source=joobescrow&utm_campaign=ecosystem" target="_blank" rel="noopener noreferrer">pershare.org ↗</a>
+              <a href="https://www.pershare.org/?utm_source=joobescrow&utm_campaign=ecosystem" target="_blank" rel="noopener noreferrer">pershare.org ↗</a>{' '}
+              · <a href="https://bsc.news/sponsored/pershare-live-bnb-chain-group-pools" target="_blank" rel="noopener noreferrer">Featured on BSC News ↗</a>
             </p>
           </div>
 
