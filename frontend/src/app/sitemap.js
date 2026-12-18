@@ -1,5 +1,16 @@
+import { GUIDES } from '../config/guides';
+
+// Pages ajoutees le 18/12/2026 : guides, how-it-works, staking, business deja present.
+const EXTRA = ['/guides', ...GUIDES.map((g) => `/guides/${g.slug}`), '/how-it-works', '/staking', '/pay', '/pay-button'];
+
 export default function sitemap() {
   return [
+    ...EXTRA.map((path) => ({
+      url: `https://www.joobescrow.com${path}`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: path.startsWith('/guides') ? 0.7 : 0.6,
+    })),
     {
       url: 'https://www.joobescrow.com',
       lastModified: new Date(),

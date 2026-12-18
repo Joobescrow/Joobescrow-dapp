@@ -46,6 +46,7 @@ export const LEARN = [
   { href: '/roadmap', label: 'Roadmap' },
   { href: '/shipped', label: 'What we shipped' },
   { href: '/compare', label: 'Compare' },
+  { href: '/guides', label: 'Guides' },
   { href: '/faq', label: 'FAQ' },
   { href: '/airdrop', label: 'Airdrop' },
   { href: '/leaderboard', label: 'Leaderboard' },
