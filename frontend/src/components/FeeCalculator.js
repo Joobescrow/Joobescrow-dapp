@@ -6,6 +6,7 @@ import { ethers } from 'ethers';
 import { useWeb3 } from '../context/Web3Context';
 import { ESCROW_ABI } from '../config/contract';
 import { FEE_TIERS, FEE_MIN_USD, FEE_MAX_USD, FEE_RANGE_MESSAGE, tierForAmount, tierAmountLabel } from '../config/feeTiers';
+import { JOOB_DISCOUNTS_ENABLED, JOOB_DISCOUNT_TIERS } from '../config/joobDiscounts';
 
 // Grille par montant (config/feeTiers.js) : le palier depend du montant saisi,
 // les taux sont lus on-chain (defaultFeeBPS) sur le contrat de chaque palier, jamais codes en dur.
@@ -14,6 +15,8 @@ export default function FeeCalculator() {
   const [amount, setAmount] = useState(1000);
   const [bpsByContract, setBpsByContract] = useState({});
   const [loading, setLoading] = useState(true);
+  // Part des frais rendue selon le palier JOOB choisi (0 = aucun JOOB).
+  const [backPct, setBackPct] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
@@ -47,6 +50,8 @@ export default function FeeCalculator() {
   const percentage = feeBPS == null ? 0 : feeBPS / 100;
   const feeAmount = tier ? (amount * percentage) / 100 : 0;
   const providerReceives = tier ? amount - feeAmount : 0;
+  const feeBack = JOOB_DISCOUNTS_ENABLED ? (feeAmount * backPct) / 100 : 0;
+  const netFee = feeAmount - feeBack;
 
   return (
     <div className="glass-panel" style={{ padding: '24px', margin: '0', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', flex: '1 1 260px', minWidth: 0, width: '100%', boxSizing: 'border-box' }}>
@@ -115,9 +120,44 @@ export default function FeeCalculator() {
         </div>
       </div>
 
+      {JOOB_DISCOUNTS_ENABLED && (
+        <div style={{ marginTop: '14px', padding: '14px 15px', borderRadius: '8px', backgroundColor: 'rgba(163,230,53,0.06)', border: '1px solid rgba(163,230,53,0.25)' }}>
+          <span style={{ display: 'block', fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '8px' }}>JOOB held by the provider</span>
+          <div role="group" aria-label="JOOB tier" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+            {[{ minJoob: 0, pct: 0 }, ...JOOB_DISCOUNT_TIERS].map((t) => {
+              const active = backPct === t.pct;
+              return (
+                <button
+                  key={t.minJoob}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setBackPct(t.pct)}
+                  style={{ flex: '1 1 0', minWidth: '64px', padding: '6px 4px', borderRadius: '8px', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'center', color: active ? '#0d1117' : '#fff', background: active ? '#a3e635' : 'rgba(0,0,0,0.4)', border: active ? '1px solid #a3e635' : '1px solid rgba(255,255,255,0.1)' }}
+                >
+                  <div style={{ fontWeight: 700, fontSize: '0.85rem' }}>{t.minJoob === 0 ? 'None' : `${t.minJoob.toLocaleString('en-US')}`}</div>
+                  <div style={{ fontSize: '0.7rem', opacity: 0.85 }}>{t.minJoob === 0 ? 'no JOOB' : `${t.pct}% back`}</div>
+                </button>
+              );
+            })}
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '10px', fontSize: '0.9rem' }}>
+            <span style={{ color: 'var(--text-secondary)' }}>Fee paid back to the provider:</span>
+            <span style={{ color: '#d9f99d', fontWeight: 'bold' }}>+{feeBack.toFixed(2)} USDT</span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px', fontSize: '0.9rem' }}>
+            <span style={{ color: 'var(--text-secondary)' }}>Net fee:</span>
+            <span style={{ color: '#fff', fontWeight: 'bold' }}>{netFee.toFixed(2)} USDT</span>
+          </div>
+          <p style={{ margin: '10px 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)', textAlign: 'center' }}>
+            Fees are paid back from the JoobEscrow Safe for as long as the tier is held.{' '}
+            <Link href="/presale?utm_source=site&utm_campaign=feecalc" style={{ color: '#a3e635', fontWeight: 700, textDecoration: 'none' }}>Get JOOB →</Link>
+          </p>
+        </div>
+      )}
+
       <div style={{ marginTop: '14px', padding: '10px 15px', borderRadius: '8px', border: '1px dashed rgba(255,255,255,0.15)', color: 'var(--text-secondary)', fontSize: '0.85rem', textAlign: 'center' }}>
-        On this deal, a marketplace keeping 20% to 30% would take <strong style={{ color: '#fff' }}>{(amount * 0.2).toFixed(0)} to {(amount * 0.3).toFixed(0)} USDT</strong>.
-        JoobEscrow: <strong style={{ color: '#4ade80' }}>{feeAmount.toFixed(0)} USDT</strong>, client pays 0%.
+        On this deal, a marketplace keeping up to 20% would take <strong style={{ color: '#fff' }}>up to {(amount * 0.2).toFixed(0)} USDT</strong>.
+        JoobEscrow: <strong style={{ color: '#4ade80' }}>{netFee.toFixed(0)} USDT</strong>, client pays 0%.
       </div>
 
       <p style={{ fontSize: '0.8rem', textAlign: 'center', color: 'var(--text-secondary)', marginTop: '20px', marginBottom: '12px' }}>

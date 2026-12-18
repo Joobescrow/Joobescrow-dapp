@@ -134,7 +134,7 @@ export default function WhitepaperPage() {
           <Section id="problem" n={sec('problem')} title={title('problem')}>
             <p className={styles.p}>
               Paying someone you have never met is a trust problem. The client fears paying for work that never arrives; the freelancer
-              fears delivering work that is never paid. Marketplaces solve this by holding the money, but many keep 20–30% of the deal,
+              fears delivering work that is never paid. Marketplaces solve this by holding the money, but many keep up to 20% of the deal,
               control the funds and can freeze accounts. In Web3 deals (KOL campaigns, development, design, OTC), there is often no
               trusted middleman at all, and someone has to send first.
             </p>

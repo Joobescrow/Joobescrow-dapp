@@ -118,7 +118,7 @@ export default function LandingPage() {
           </div>
           <p className={styles.factsLine}>
             Fees from {FEE_RANGE_TEXT}, paid by the provider. 0% for the client.{' '}
-            <Link href="/compare" className="text-gradient font-bold hover:underline">Compare with the usual options →</Link>{' '}
+            <Link href="/compare#calculator" className="text-gradient font-bold hover:underline">Calculate your fee →</Link>{' '}
             · <Link href="/shipped" className="text-gradient font-bold hover:underline">See everything we shipped →</Link>
           </p>
           <div style={{ display: 'flex', justifyContent: 'center', marginTop: 22 }}>
