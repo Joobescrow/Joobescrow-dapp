@@ -79,3 +79,42 @@ export const OFFICIAL = {
   telegramGroup: 'https://t.me/joobescrow_group',
   x: 'https://x.com/joobescrow',
 };
+
+// Presale JOOB (VestingPresale) : prix, fin et vesting lus en direct par les reponses FAQ du bot.
+// Token JOOB (meme adresse que frontend/src/config/presale.js).
+export const TOKEN_ADDRESS = '0x4bf3D2a4d88109bBb6340f3f1B88bD0Aa17c10E2';
+
+export const PRESALE = {
+  address: '0xd3F3598Ff8efB2cF6643488e66e8df683804F63d',
+  paymentDecimals: 18,
+};
+
+// Reponses automatiques du bot (groupe et prive) : une reponse par sujet et par conversation
+// au plus toutes les cooldownSec dans un groupe (Cache API, zero ecriture KV), aucune limite en prive.
+export const FAQ = {
+  enabled: true,
+  cooldownSec: 900,
+  // Phrase de fin imposee pour les reponses prix / achat (regle des posts publics).
+  presaleLine: 'The apps are already live. The presale funds protocol growth. JOOB will serve as the utility token for fee reductions, governance, and staking: joobescrow.com/presale?utm_source=tg&utm_campaign=bot',
+  supportEmail: 'contact@joobescrow.com',
+  // Mode test : timestamp jusqu'auquel un admin qui commence par "test:" est traite comme un membre (0 = desactive).
+  adminTestUntil: 0,
+};
+
+// Moderation du groupe (src/moderation.js). Le bot supprime, il ne bannit ni ne restreint jamais.
+export const MODERATION = {
+  // Nom affiche ou identifiant d'un non-admin qui imite l'equipe : message supprime + alerte aux admins.
+  impersonationPattern: /joob\s*escrow|joobescrow|\badmin|support|moderator|\bmods?\b|official/i,
+  // Nouveaux venus : pas de lien externe ni de transfert pendant cette duree (une ecriture KV par arrivee).
+  newcomerSeconds: 86400,
+  // Plafond d'arrivees enregistrees par jour (protege le quota de 1 000 ecritures KV en cas de raid).
+  maxJoinsPerDay: 500,
+  // Lignes postees dans le groupe apres suppression : au plus une fois par periode.
+  noticeEverySec: 300,
+  texts: {
+    impersonator: 'A message from an account impersonating our team was removed. Our admins are listed in the group info. We never DM first and never ask for payment or wallet connection.',
+    newcomer: 'New members can share links or forwarded messages after 24 hours. Your message was removed.',
+    reportAck: 'Thanks, the admins have been notified.',
+    reportUsage: 'Reply to the suspicious message with /report.',
+  },
+};

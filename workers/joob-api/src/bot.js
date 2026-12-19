@@ -4,6 +4,10 @@ import { ethers } from 'ethers';
 import { SITE, PAID_CONTRACTS, OFFICIAL, ALERTS, WITHDRAW_REMINDER, DECIMALS } from './config.js';
 import { fees, paylink, deal, reputation } from './api.js';
 import { readAllEscrows, readWithdrawable, dealUrl } from './chain.js';
+import { FAQ } from './config.js';
+import { matchTopic, answer, onCooldown, isPromo, isQuestion, OFFTOPIC, PROMO_NOTICE, COMMANDS as FAQ_COMMANDS } from './faq.js';
+import { MODERATION } from './config.js';
+import { tg, isAdmin, isImpersonator, recordJoins, hasLinkOrForward, isNewcomer, notifyAdmins, cmdAdminAlerts, messageLink, who, excerpt, once } from './moderation.js';
 
 const MAX_TRACKED = 5; // wallets suivis par conversation
 const SAFE_LINE = `Official site: joobescrow.com only. We never ask you to connect a wallet in Telegram.`;
@@ -11,14 +15,17 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const day = (s) => (s ? new Date(s * 1000).toUTCString().slice(5, 16) : 'n/a');
 
-export async function send(env, chatId, html) {
+export async function send(env, chatId, html, replyTo = null) {
   // Jeton nettoye : un retour a la ligne ajoute a l'enregistrement (PowerShell) casserait l'URL.
   const token = (env.TELEGRAM_BOT_TOKEN || '').trim();
   if (env.DRY_RUN === '1' || !token) { console.log(`[DRY_RUN] to ${chatId}:\n${html}`); return; }
   const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ chat_id: chatId, text: html, parse_mode: 'HTML', disable_web_page_preview: true }),
+    body: JSON.stringify({
+      chat_id: chatId, text: html, parse_mode: 'HTML', disable_web_page_preview: true,
+      ...(replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {}),
+    }),
   });
   if (!res.ok) console.error(`Telegram sendMessage ${res.status}: ${(await res.text()).slice(0, 200)}`);
 }
@@ -45,6 +52,10 @@ const HELP = [
   '/track &lt;address&gt;: alerts when an escrow of this wallet changes',
   '/untrack &lt;address&gt;, /mytracks',
   '/withdraw: how to withdraw a payment you received',
+  '',
+  '/price, /presale, /vesting, /buy: JOOB presale facts, read live',
+  '/contract, /audit, /utility, /try, /links, /safety, /support',
+  '/report (in the group, as a reply): flag a suspicious message to the admins',
   '',
   `Try the full cycle with $1: ${SITE}/try`,
   SAFE_LINE,
@@ -139,12 +150,54 @@ function cmdFees() {
   return ['<b>Fees</b>', `Client: ${f.client}`, ...f.provider.map((t) => `Provider: ${t.percent}% from $${t.fromUsd.toLocaleString('en-US')} to $${t.toUsd.toLocaleString('en-US')}`), `Tokens: ${f.tokens.join(', ')}`, `Try with $1 at 0% fee: ${f.demo}`].join('\n');
 }
 
+// Moderation du groupe (hors admins) : true si le message a ete traite (supprime).
+async function moderate(env, msg) {
+  if (!FAQ.enabled) return false;
+  let admin = await isAdmin(env, msg);
+  const raw = msg.text ?? msg.caption ?? '';
+  if (admin && FAQ.adminTestUntil && Date.now() / 1000 < FAQ.adminTestUntil && /^test:\s*/i.test(raw)) admin = false;
+  if (admin) return false;
+  const del = () => tg(env, 'deleteMessage', { chat_id: msg.chat.id, message_id: msg.message_id });
+  // Faux admin : suppression, ligne d'alerte (au plus 1 fois / periode), alerte privee aux admins a chaque fois.
+  if (msg.from && !msg.sender_chat && await isImpersonator(env, msg)) {
+    const d = await del();
+    if (d?.ok && await once(msg.chat.id, 'imp', MODERATION.noticeEverySec)) await send(env, msg.chat.id, MODERATION.texts.impersonator);
+    await notifyAdmins(env, [`<b>Impersonator</b> ${who(msg.from)}${d?.ok ? ', message removed' : ', could not remove the message'}.`, `"${excerpt(raw || '(media)')}"`, 'Ban stays your call.'].join('\n'));
+    return true;
+  }
+  // Nouveau venu (moins de 24 h) : pas de lien externe ni de transfert.
+  if (hasLinkOrForward(msg) && await isNewcomer(env, msg)) {
+    const d = await del();
+    if (d?.ok && await once(msg.chat.id, 'newcomer', MODERATION.noticeEverySec)) await send(env, msg.chat.id, MODERATION.texts.newcomer);
+    return Boolean(d?.ok);
+  }
+  return false;
+}
+
 export async function handleUpdate(env, update) {
   const msg = update.message || update.channel_post;
-  if (!msg || typeof msg.text !== 'string') return;
+  if (!msg) return;
+  const inGroup = ['group', 'supergroup'].includes(msg.chat?.type);
+  // Arrivees : memorisees 24 h (liens et transferts interdits aux nouveaux venus).
+  if (inGroup && msg.new_chat_members) { await recordJoins(env, msg); return; }
+  // Groupe : moderation avant tout (faux admins, liens des nouveaux venus), y compris photos avec legende et transferts.
+  if (inGroup && update.message && !msg.is_automatic_forward && !(msg.from?.is_bot && !msg.sender_chat)) {
+    if (await moderate(env, msg)) return;
+  }
+  if (typeof msg.text !== 'string') return;
+  // Posts du canal relayes dans le groupe, messages de bots ou envoyes au nom d'un chat : jamais de reponse.
+  // Exception : admin anonyme du groupe (sender_chat = le groupe lui-meme), traite comme un membre.
+  const otherChat = msg.sender_chat && msg.sender_chat.id !== msg.chat.id;
+  if (msg.is_automatic_forward || msg.from?.is_bot && !msg.sender_chat || otherChat || update.channel_post) {
+    if (!msg.text.startsWith('/') || msg.is_automatic_forward) return;
+  }
   const chatId = msg.chat.id;
+  const isPrivate = msg.chat.type === 'private';
   const [rawCmd, ...args] = msg.text.trim().split(/\s+/);
   const cmd = rawCmd.split('@')[0].toLowerCase();
+  // Commande adressee a un autre bot (/price@AutreBot) : on l'ignore.
+  const target = rawCmd.split('@')[1];
+  if (target && target.toLowerCase() !== String(env.BOT_USERNAME || '').toLowerCase()) return;
   let reply;
   // Alertes personnelles : uniquement en conversation privee (sinon elles partiraient a tout le groupe).
   const privateOnly = ['/track', '/untrack', '/mytracks'];
@@ -161,6 +214,23 @@ export async function handleUpdate(env, update) {
         break;
       }
       case '/help': reply = HELP; break;
+      case '/adminalerts':
+        if (!isPrivate) return;
+        reply = await cmdAdminAlerts(env, msg, args);
+        break;
+      case '/report': {
+        if (isPrivate) { reply = 'Use /report in our group, as a reply to the suspicious message.'; break; }
+        const target = msg.reply_to_message;
+        if (!target) { await send(env, chatId, MODERATION.texts.reportUsage, msg.message_id); return; }
+        await notifyAdmins(env, [
+          `<b>Report</b> from ${who(msg.from)}`,
+          `Reported message from ${who(target.from)}:`,
+          `"${excerpt(target.text ?? target.caption ?? '(media)')}"`,
+          messageLink({ ...target, chat: target.chat ?? msg.chat }),
+        ].join('\n'));
+        await send(env, chatId, MODERATION.texts.reportAck, msg.message_id);
+        return;
+      }
       case '/withdraw': reply = WITHDRAW_HELP; break;
       case '/fees': reply = cmdFees(); break;
       case '/deal': reply = await cmdDeal(env, args); break;
@@ -173,9 +243,42 @@ export async function handleUpdate(env, update) {
         reply = mine.length ? `Tracked wallets:\n${mine.map((a) => `<code>${a}</code>`).join('\n')}` : 'No wallet tracked. Use /track 0x…';
         break;
       }
-      default:
-        if (msg.chat.type !== 'private') return; // en groupe, on ne repond qu'aux commandes connues
+      default: {
+        if (FAQ_COMMANDS[cmd]) { reply = await answer(env, FAQ_COMMANDS[cmd]); break; }
+        const free = FAQ.enabled && !rawCmd.startsWith('/');
+        let admin = free && !isPrivate ? await isAdmin(env, msg) : false;
+        // Mode test : "test: <message>" d'un admin, avant FAQ.adminTestUntil, traite comme un membre.
+        if (admin && FAQ.adminTestUntil && Date.now() / 1000 < FAQ.adminTestUntil && /^test:\s*/i.test(msg.text)) {
+          admin = false;
+          msg.text = msg.text.replace(/^test:\s*/i, '');
+        }
+        // Pub et demarchage (groupe, hors admins) : suppression puis une ligne neutre (1 fois / 5 min au plus).
+        if (free && !isPrivate && !admin && isPromo(msg.text)) {
+          const del = await tg(env, 'deleteMessage', { chat_id: chatId, message_id: msg.message_id });
+          // Lien vers le faux canal cite par un membre (souvent une victime) : on retire le lien et on previent.
+          const fake = matchTopic(msg.text, { isPrivate: true })?.key === 'fake';
+          if (del?.ok && !(await onCooldown(env, chatId, fake ? 'fake' : 'promo', 300))) await send(env, chatId, fake ? await answer(env, 'fake') : PROMO_NOTICE);
+          return;
+        }
+        // Message libre : reponse FAQ si une question frequente est reconnue.
+        const topic = FAQ.enabled && !rawCmd.startsWith('/') ? matchTopic(msg.text, { isPrivate }) : null;
+        if (topic) {
+          if (!isPrivate && await onCooldown(env, chatId, topic.key)) return;
+          await send(env, chatId, await answer(env, topic.key), isPrivate ? null : msg.message_id);
+          return;
+        }
+        // Question hors presale et app (groupe, hors admins, pas une reponse a un autre membre) : renvoi vers les admins,
+        // 1 fois par membre toutes les 15 min.
+        const replyToMember = msg.reply_to_message && !msg.reply_to_message.from?.is_bot;
+        if (free && !isPrivate && !admin && !replyToMember && msg.text.trim().length >= 8 && isQuestion(msg.text)) {
+          if (await onCooldown(env, chatId, `other-${msg.from?.id || 'anon'}`)) return;
+          await send(env, chatId, OFFTOPIC, msg.message_id);
+          await notifyAdmins(env, [`<b>Question for the admins</b> from ${who(msg.from)}:`, `"${excerpt(msg.text)}"`, messageLink(msg)].join('\n'));
+          return;
+        }
+        if (!isPrivate) return; // en groupe, on ne repond qu'aux commandes connues et aux questions frequentes
         reply = HELP;
+      }
     }
   } catch (err) {
     reply = `Sorry, we could not read the chain right now (${esc(err.message)}). Please try again in a minute.`;
