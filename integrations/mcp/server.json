@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.joobescrow/escrow",
+  "title": "JoobEscrow",
+  "description": "Read-only tools for the JoobEscrow non-custodial escrow on BNB Chain: fees, deals, reputation, links",
+  "version": "1.0.0",
+  "websiteUrl": "https://www.joobescrow.com/agents.md",
+  "repository": {
+    "url": "https://github.com/Joobescrow/Joobescrow-dapp",
+    "source": "github",
+    "subfolder": "workers/joob-api"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.joobescrow.com/mcp"
+    }
+  ]
+}

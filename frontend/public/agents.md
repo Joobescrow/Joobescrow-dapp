@@ -26,6 +26,13 @@ Base URL: https://api.joobescrow.com (JSON, CORS open)
 - GET /paylink?provider=<address>&amount=<optional>&token=<USDT|USDC>&category=<optional>&ref=<optional>
 Prefer /paylink over building the link by hand: it validates every parameter.
 
+## MCP server (read-only, no key)
+AI assistants that support the Model Context Protocol (Claude, ChatGPT, Cursor and others) can connect to JoobEscrow directly.
+- URL: https://api.joobescrow.com/mcp (Streamable HTTP, no authentication)
+- Tools: get_fees, get_deal, get_reputation, build_payment_link. They return the same data as the public API.
+- All tools are read-only. They never move funds and never need a wallet, a seed phrase or a private key.
+- Add it as a custom connector or remote MCP server in your assistant with the URL above.
+
 ## Webhooks for marketplaces
 A marketplace can get a webhook at every step of the escrows it sends. Write to contact@joobescrow.com to get a prefix (for example DOMX) and a signing secret.
 - Create payment links with ref=<PREFIX>-<your order id>, for example ref=DOMX-12345. The reference is written in the escrow creation transaction, so it cannot be lost.

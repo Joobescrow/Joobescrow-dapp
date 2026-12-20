@@ -94,6 +94,11 @@ We never ask for a seed phrase and never ask anyone to connect a wallet inside T
 - GET /reputation?address=<address>: on-chain track record of a wallet (paid contracts only)
 - GET /paylink?provider=<address>&amount=<optional>&token=<USDT|USDC>&category=<optional>&ref=<optional>: pre-filled payment request link
 
+## MCP server (read-only, no key)
+- URL: https://api.joobescrow.com/mcp (Streamable HTTP, no authentication)
+- Tools: get_fees, get_deal, get_reputation, build_payment_link
+- Same data as the public API. Read-only: it never moves funds and never asks for a wallet.
+
 ## Telegram bot
 - https://t.me/JoobEscrowBot: fees, deal status, wallet reputation, payment request links, and personal alerts when an escrow of a tracked wallet changes. Read-only: it never asks for a wallet connection.
 

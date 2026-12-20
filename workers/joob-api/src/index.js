@@ -3,6 +3,7 @@
 import { handleApi } from './api.js';
 import { handleUpdate, runAlerts } from './bot.js';
 import { runWebhooks } from './webhooks.js';
+import { handleMcp, MCP_PATH } from './mcp.js';
 
 export default {
   async fetch(request, env, ctx) {
@@ -18,6 +19,8 @@ export default {
       if (update) ctx.waitUntil(handleUpdate(env, update));
       return new Response('ok');
     }
+    // Serveur MCP distant (assistants IA) : lecture seule, memes donnees que l'API.
+    if (url.pathname === MCP_PATH) return handleMcp(request, env);
     return handleApi(request, env, ctx);
   },
 

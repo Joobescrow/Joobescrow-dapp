@@ -4,7 +4,20 @@ import { ethers } from 'ethers';
 import { FEE_TIERS, SITE, CATEGORIES, DEFAULT_CATEGORY, AMOUNT_MIN, AMOUNT_MAX, AMOUNT_PATTERN, REF_PATTERN, TOKENS, OFFICIAL } from './config.js';
 import { readDeal, readAllEscrows, summarize } from './chain.js';
 
-const CACHE_SECONDS = 60;
+// Duree de cache par route (quota du plan gratuit : 100 000 requetes/jour pour tout le compte).
+// La grille de frais change rarement ; deals et reputation suivent la chaine a quelques minutes pres.
+export const CACHE_TTL = { '/': 3600, '/fees': 3600, '/paylink': 3600, '/deal': 120, '/reputation': 300 };
+
+/** Lecture via le Cache API du data center : fn() n'est appelee qu'en cas d'absence. Les erreurs ne sont jamais cachees. */
+export async function cachedJson(key, ttl, fn) {
+  const cache = caches.default;
+  const req = new Request(key);
+  const hit = await cache.match(req);
+  if (hit) return hit.json();
+  const data = await fn();
+  await cache.put(req, new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${ttl}` } }));
+  return data;
+}
 
 export function fees() {
   return {
@@ -57,6 +70,7 @@ export const index = () => ({
     'GET /reputation?address=<address>': 'On-chain track record of a wallet (paid contracts only)',
     'GET /paylink?provider=<address>&amount=<optional>&token=<USDT|USDC>&category=<optional>&ref=<optional>': 'Pre-filled payment request link',
   },
+  mcp: { url: 'https://api.joobescrow.com/mcp', transport: 'streamable-http', tools: ['get_fees', 'get_deal', 'get_reputation', 'build_payment_link'] },
   docs: `${SITE}/agents.md`,
   official: { site: SITE, ...OFFICIAL },
 });
@@ -65,7 +79,8 @@ export const index = () => ({
 export async function handleApi(request, env, ctx) {
   const url = new URL(request.url);
   const q = Object.fromEntries(url.searchParams);
-  const headers = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': `public, max-age=${CACHE_SECONDS}` };
+  const ttl = CACHE_TTL[url.pathname] || 60;
+  const headers = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': `public, max-age=${ttl}` };
   const json = (body, status = 200) => new Response(JSON.stringify(body, null, 2), { status, headers });
   if (request.method === 'OPTIONS') return new Response(null, { headers });
   if (request.method !== 'GET') return json({ error: 'Read-only API: GET only' }, 405);
